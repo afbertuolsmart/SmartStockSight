@@ -1,58 +1,236 @@
 import express from "express";
 import cors from "cors";
-import chokidar from "chokidar";
 import XLSX from "xlsx";
+import { google } from "googleapis";
+import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 
 app.use(cors());
 
-const pasta = "C:/Users/impre/OneDrive/Área de Trabalho/Dashboard STK";
+const PORT = process.env.PORT || 3001;
 
-let dados = {};
+const FOLDER_ID = "1RfHsLDd2YNI_Eh2J3oPR60N22MKsKwiX";
 
-function lerArquivo(nome) {
-    const arquivo = path.join(pasta, nome);
-
-    try {
-        const workbook = XLSX.readFile(arquivo);
-        const sheet = workbook.SheetNames[0];
-
-        dados[nome] = XLSX.utils.sheet_to_json(
-            workbook.Sheets[sheet],
-            { defval: "" }
-        );
-
-        console.log(`${nome} atualizado.`);
-    } catch (e) {
-        console.error(e.message);
-    }
-}
-
-const arquivos = [
-    "Vendas.xlsx",
+const FILES = [
+    "Estoque.xlsx",
     "Compras.xlsx",
     "Consumo.xlsx",
-    "Estoque.xlsx",
+    "Vendas.xlsx",
     "OP.xlsx"
 ];
 
-arquivos.forEach(a => {
-    lerArquivo(a);
+let dados = {
+    estoque: [],
+    compras: [],
+    consumo: [],
+    vendas: [],
+    op: []
+};
 
-    chokidar.watch(path.join(pasta, a), {
-        ignoreInitial: true
-    }).on("change", () => {
-        console.log(`${a} alterado.`);
-        lerArquivo(a);
+async function criarDrive() {
+
+    const localKey = path.join(__dirname, "google-service-account.json");
+    const renderKey = "/etc/secrets/google-service-account.json";
+
+    const keyFile = fs.existsSync(localKey)
+        ? localKey
+        : renderKey;
+
+    console.log("Usando credenciais:", keyFile);
+
+    const auth = new google.auth.GoogleAuth({
+        keyFile,
+        scopes: [
+            "https://www.googleapis.com/auth/drive.readonly"
+        ]
     });
+
+    return google.drive({
+        version: "v3",
+        auth
+    });
+
+}
+
+async function localizarArquivo(drive, nomeArquivo) {
+
+    const resultado = await drive.files.list({
+
+        q: `'${FOLDER_ID}' in parents and name='${nomeArquivo}' and trashed=false`,
+
+        fields: "files(id,name)"
+
+    });
+
+    if (!resultado.data.files.length) {
+        throw new Error(`Arquivo ${nomeArquivo} não encontrado.`);
+    }
+
+    return resultado.data.files[0].id;
+
+}
+
+async function baixarArquivo(drive, fileId) {
+
+    const resposta = await drive.files.get(
+        {
+            fileId,
+            alt: "media"
+        },
+        {
+            responseType: "arraybuffer"
+        }
+    );
+
+    return Buffer.from(resposta.data);
+
+}
+
+function lerWorkbook(buffer) {
+
+    const workbook = XLSX.read(buffer, {
+        type: "buffer"
+    });
+
+    const sheet = workbook.SheetNames[0];
+
+    return XLSX.utils.sheet_to_json(
+        workbook.Sheets[sheet],
+        {
+            defval: ""
+        }
+    );
+
+}
+async function carregarArquivos() {
+
+    console.log("Conectando ao Google Drive...");
+
+    const drive = await criarDrive();
+
+    const resultado = {};
+
+    await Promise.all(
+
+        FILES.map(async (arquivo) => {
+
+            try {
+
+                console.log(`Lendo ${arquivo}...`);
+
+                const fileId = await localizarArquivo(
+                    drive,
+                    arquivo
+                );
+
+                const buffer = await baixarArquivo(
+                    drive,
+                    fileId
+                );
+
+                const json = lerWorkbook(buffer);
+
+                switch (arquivo) {
+
+                    case "Estoque.xlsx":
+                        resultado.estoque = json;
+                        break;
+
+                    case "Compras.xlsx":
+                        resultado.compras = json;
+                        break;
+
+                    case "Consumo.xlsx":
+                        resultado.consumo = json;
+                        break;
+
+                    case "Vendas.xlsx":
+                        resultado.vendas = json;
+                        break;
+
+                    case "OP.xlsx":
+                        resultado.op = json;
+                        break;
+
+                }
+
+                console.log(`✓ ${arquivo} carregado (${json.length} registros)`);
+
+            } catch (erro) {
+
+                console.error(`Erro ao carregar ${arquivo}:`);
+
+                console.error(erro.message);
+
+            }
+
+        })
+
+    );
+
+    dados = resultado;
+
+    console.log("Todos os arquivos disponíveis foram processados.");
+
+}
+
+async function atualizarDados() {
+
+    try {
+
+        await carregarArquivos();
+
+    } catch (erro) {
+
+        console.error("Falha na atualização:");
+
+        console.error(erro);
+
+    }
+
+}
+app.get("/", (req, res) => {
+
+    res.json({
+        status: "online",
+        arquivos: {
+            estoque: dados.estoque.length,
+            compras: dados.compras.length,
+            consumo: dados.consumo.length,
+            vendas: dados.vendas.length,
+            op: dados.op.length
+        }
+    });
+
 });
 
 app.get("/api/dados", (req, res) => {
+
     res.json(dados);
+
 });
 
-app.listen(3001, () => {
-    console.log("Servidor rodando em http://localhost:3001");
-});
+(async () => {
+
+    console.log("--------------------------------");
+    console.log("SmartStockSight Backend");
+    console.log("--------------------------------");
+
+    await atualizarDados();
+
+    app.listen(PORT, () => {
+
+        console.log("");
+        console.log(`Servidor iniciado na porta ${PORT}`);
+        console.log(`http://localhost:${PORT}`);
+        console.log("");
+
+    });
+
+})();

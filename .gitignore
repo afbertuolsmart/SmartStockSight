@@ -30,3 +30,4 @@ dist-ssr
 .env
 .vite
 base44/.app.jsonc
+backend/google-service-account.json
