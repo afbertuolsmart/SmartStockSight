@@ -1,3 +1,5 @@
+import { calculatePlanning } from "./planningEngine";
+
 export async function loadAllData() {
   const response = await fetch("https://smartstocksight-backend.onrender.com/api/dados", {
     cache: "no-store"
@@ -487,9 +489,38 @@ rawData.vendas.forEach(r => {
     fam.estoqueGeral = fam.estoque + fam.compras + fam.op;
     fam.cores = Object.values(fam.cores).map(cor => {
       cor.estoqueGeral = cor.estoque + cor.compras + cor.op;
-      cor.itens = Object.values(cor.itens).filter(i =>
-        i.estoque || i.compras || i.op || i.vendas || i.consumo
-      ).sort((a, b) => (b.estoque + b.compras + b.op) - (a.estoque + a.compras + a.op));
+      cor.planejamento = calculatePlanning({
+  origem: fam.origem,
+  estoque: cor.estoque,
+  compras: cor.compras,
+  op: cor.op,
+  consumo_3m: cor.consumo_3m,
+  vendas_3m: cor.vendas_3m
+});
+fam.planejamento = calculatePlanning({
+  origem: fam.origem,
+  estoque: fam.estoque,
+  compras: fam.compras,
+  op: fam.op,
+  consumo_3m: fam.consumo_3m,
+  vendas_3m: fam.vendas_3m
+});
+      cor.itens = Object.values(cor.itens)
+  .filter(i =>
+    i.estoque || i.compras || i.op || i.vendas || i.consumo
+  )
+  .map(i => ({
+    ...i,
+    planejamento: calculatePlanning({
+    ...i,
+    vendas_3m: i.vendas_3m,
+    consumo_3m: i.consumo_3m
+})
+  }))
+  .sort((a, b) =>
+    (b.estoque + b.compras + b.op) -
+    (a.estoque + a.compras + a.op)
+  );
       return cor;
     }).sort((a, b) => b.estoqueGeral - a.estoqueGeral);
     return fam;
@@ -523,3 +554,4 @@ export function getSummary(rawData, sigFilter, origemFilter) {
   });
   return { estoque, compras, op, vendas, consumo, valorEstoque, estoqueGeral: estoque + compras + op };
 }
+

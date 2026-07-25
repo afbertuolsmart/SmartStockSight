@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { RefreshCw, Database, CheckCircle } from "lucide-react";
 
 const API =
-    import.meta.env.VITE_API_URL || "http://localhost:3001";
-
+  import.meta.env.VITE_API_URL || "https://smartstocksight-backend.onrender.com";
+  
 export default function SystemStatus() {
 
     const [status, setStatus] = useState(null);

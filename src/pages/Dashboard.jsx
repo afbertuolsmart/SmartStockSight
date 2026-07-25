@@ -3,7 +3,7 @@ import { loadAllData, aggregateData, getSummary } from '@/lib/dashboardData';
 import { FilterBar } from '@/components/dashboard/FilterBar';
 import { SummaryCards } from '@/components/dashboard/SummaryCards';
 import { FamilyCard } from '@/components/dashboard/FamilyCard';
-import { ColorAnalysisPanel } from '@/components/dashboard/ColorAnalysisPanel';
+import ColorAnalysisPanel from "@/components/dashboard/ColorAnalysisPanel";
 import { Loader2 } from 'lucide-react';
 import SystemStatus from "@/components/system/SystemStatus";
 
@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [origemFilter, setOrigemFilter] = useState('');
   const [search, setSearch] = useState('');
   const [selectedColor, setSelectedColor] = useState(null);
+
 
   useEffect(() => {
     loadAllData()
@@ -66,13 +67,101 @@ useEffect(() => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-3 text-slate-400" />
-          <p className="text-sm text-muted-foreground">Carregando dados...</p>
+  <div className="min-h-screen bg-slate-100 p-4 md:p-6">
+    <div className="max-w-[1800px] mx-auto rounded-3xl bg-white/70 backdrop-blur-sm p-6">
+
+      <div className="mb-6 grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div className="xl:col-span-2">
+          <h1 className="text-3xl font-bold">
+            Dashboard de Compras, Estoque e Consumo
+          </h1>
+
+          <p className="text-sm text-muted-foreground mt-2">
+            Análise consolidada por família e cor de produto
+          </p>
         </div>
+
+        <SystemStatus />
       </div>
-    );
+
+      <FilterBar
+        sigFilter={sigFilter}
+        setSigFilter={setSigFilter}
+        origemFilter={origemFilter}
+        setOrigemFilter={setOrigemFilter}
+        search={search}
+        setSearch={setSearch}
+      />
+
+      {summary && (
+        <div className="my-6">
+          <SummaryCards summary={summary} />
+        </div>
+      )}
+
+      <div className="grid grid-cols-12 gap-6">
+
+        {/* LISTA */}
+
+        <div className="col-span-4 space-y-4">
+
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-lg font-semibold">
+              Famílias
+            </h2>
+
+            <span className="text-sm text-muted-foreground">
+              {filtered.length}
+            </span>
+          </div>
+
+          {filtered.map(fam => (
+
+            <FamilyCard
+              key={`${fam.familia}-${fam.origem}`}
+              family={fam}
+              forceExpanded={
+                selectedFam &&
+                fam.familia === selectedFam.familia &&
+                fam.origem === selectedFam.origem
+              }
+              selectedCorName={selectedColor?.cor}
+              onSelectColor={handleSelectColor}
+            />
+
+          ))}
+
+        </div>
+
+        {/* PAINEL */}
+
+        <div className="col-span-8">
+
+          {selectedCor ? (
+
+            <ColorAnalysisPanel
+              familia={selectedFam.familia}
+              cor={selectedCor}
+              onBack={() => setSelectedColor(null)}
+            />
+
+          ) : (
+
+            <div className="rounded-2xl border bg-white h-[900px] flex items-center justify-center text-slate-400">
+
+              Selecione uma cor para visualizar a análise.
+
+            </div>
+
+          )}
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+);
   }
 
   if (error) {
@@ -134,12 +223,13 @@ useEffect(() => {
                 onSelectColor={(fam, orig, corName) => setSelectedColor({ familia: fam, origem: orig, cor: corName })}
               />
             </div>
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 xl:col-span-2 w-full">
               <ColorAnalysisPanel
-                familia={selectedFam.familia}
-                cor={selectedCor}
-                onBack={() => setSelectedColor(null)}
-              />
+    familia={selectedFam.familia}
+    cor={selectedCor}
+    produtos={selectedCor?.itens || []}
+    onBack={() => setSelectedColor(null)}
+/>
             </div>
           </div>
         ) : (

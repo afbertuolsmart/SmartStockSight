@@ -1,43 +1,138 @@
 import { PLANNING_CONFIG } from "../config/planningConfig";
 
-export function calculatePlanning(item, consumos = []) {
+export function calculatePlanning(item) {
 
     const config =
-        PLANNING_CONFIG[item.origem || "Importado"];
+        PLANNING_CONFIG[item.origem] ??
+        PLANNING_CONFIG.Importado;
 
-    const consumoMedio =
-        calculateAverageConsumption(consumos);
+    const consumo3Meses = Number(item.consumo_3m || 0);
+    const vendas3Meses = Number(item.vendas_3m || 0);
+
+    const demanda3Meses =
+        consumo3Meses +
+        vendas3Meses;
+
+    const demandaMensal =
+        demanda3Meses / 3;
+
+    const estoque =
+        Number(item.estoque || 0);
+
+    const compras =
+        Number(item.compras || 0);
+
+    const op =
+        Number(item.op || 0);
+
+    const estoqueDisponivel =
+        estoque +
+        compras +
+        op;
+
+    if (demandaMensal <= 0) {
+
+        return {
+
+            consumo3Meses,
+
+            vendas3Meses,
+
+            demanda3Meses,
+
+            demandaMensal: 0,
+
+            estoqueDisponivel,
+
+            coberturaMeses: 999,
+
+            coberturaDias: 999,
+
+            estoqueMinimo: 0,
+
+            quantidadeComprar: 0,
+
+            comprarEmDias: 0,
+
+            leadTime: config.leadTimeDias,
+
+            status: "SEM DEMANDA"
+
+        };
+    }
+
+    const coberturaMeses =
+        estoqueDisponivel / demandaMensal;
+
+    const coberturaDias =
+        coberturaMeses * 30;
+
+    const estoqueMinimo =
+        demandaMensal *
+        config.estoqueMinimoMeses;
+
+    const quantidadeComprar =
+        Math.max(
+            0,
+            Math.ceil(
+                estoqueMinimo -
+                estoqueDisponivel
+            )
+        );
+
+    const comprarEmDias =
+        Math.max(
+            0,
+            Math.floor(
+                coberturaDias -
+                config.leadTimeDias
+            )
+        );
+
+    let status = "OK";
+
+    if (item.origem === "Importado") {
+
+        if (coberturaMeses < 3)
+            status = "CRÍTICO";
+
+        else if (coberturaMeses < 6)
+            status = "COMPRAR";
+
+    } else {
+
+        if (coberturaMeses < 0.5)
+            status = "CRÍTICO";
+
+        else if (coberturaMeses < 1)
+            status = "COMPRAR";
+    }
 
     return {
 
-        origem: item.origem || "Importado",
+        consumo3Meses,
 
-        consumoMedio,
+        vendas3Meses,
 
-        estoqueDisponivel: 0,
+        demanda3Meses,
 
-        coberturaMeses: 0,
+        demandaMensal,
 
-        estoqueMinimo: config.estoqueMinimoMeses,
+        estoqueDisponivel,
+
+        coberturaMeses,
+
+        coberturaDias,
+
+        estoqueMinimo,
+
+        quantidadeComprar,
+
+        comprarEmDias,
 
         leadTime: config.leadTimeDias,
 
-        quantidadeComprar: 0,
-
-        status: "OK"
+        status
 
     };
-
-}
-function calculateAverageConsumption(consumos) {
-
-    if (!consumos.length) return 0;
-
-    const total = consumos.reduce(
-        (sum, valor) => sum + Number(valor),
-        0
-    );
-
-    return total / consumos.length;
-
 }

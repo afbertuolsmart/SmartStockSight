@@ -5,6 +5,8 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { fmtQty } from '@/lib/dashboardData';
 import { ColorDetail } from './ColorDetail';
 import { TrendPanel } from './TrendPanel';
+import { PlanningCard } from "../PlanningCard";
+
 
 export function FamilyCard({ family, onSelectColor, forceExpanded, selectedCorName }) {
   const [expanded, setExpanded] = useState(false);
@@ -60,6 +62,7 @@ export function FamilyCard({ family, onSelectColor, forceExpanded, selectedCorNa
             <p className="font-semibold text-orange-700">{fmtQty(family.consumo)}</p>
           </div>
         </div>
+        <PlanningCard planejamento={family.planejamento} />
 
         {(family.estoqueRS > 0 || family.estoqueSC > 0) && (
           <div className="flex gap-4 mt-2 text-xs text-muted-foreground">

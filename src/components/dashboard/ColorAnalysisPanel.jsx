@@ -1,80 +1,342 @@
-import React, { useState } from 'react';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
-import { fmtQty, buildWindowTrend } from '@/lib/dashboardData';
-import { ConsumoVendasChart } from '@/components/dashboard/ConsumoVendasChart';
+import React, { useState } from "react";
+
+import { Card } from "@/components/ui/card";
+
+import { fmtQty, buildWindowTrend } from "@/lib/dashboardData";
+
+import { ConsumoVendasChart } from "@/components/dashboard/ConsumoVendasChart";
+import { PlanningCard } from "@/components/PlanningCard";
 
 const WINDOWS = [
-  { key: 'consumo_1m', label: 'Último mês' },
-  { key: 'consumo_3m', label: 'Últimos 3 meses' },
-  { key: 'consumo_6m', label: 'Últimos 6 meses' },
-  { key: 'consumo_12m', label: 'Últimos 12 meses' },
+  { key: "consumo_1m", label: "Último mês" },
+  { key: "consumo_3m", label: "Últimos 3 meses" },
+  { key: "consumo_6m", label: "Últimos 6 meses" },
+  { key: "consumo_12m", label: "Últimos 12 meses" },
 ];
 
-export function ColorAnalysisPanel({ familia, cor, onBack }) {
-  const [windowKey, setWindowKey] = useState('consumo_12m');
-  const consumoValue = cor[windowKey] || 0;
-  const vendasKey = windowKey.replace('consumo', 'vendas');
-  const windowLabel = WINDOWS.find(w => w.key === windowKey)?.label || '';
-  const trend = buildWindowTrend(cor.consumoByDay, cor.vendasByDay, windowKey);
+export default function ColorAnalysisPanel({
+  familia,
+  cor,
+  produtos = [],
+  onBack,
+}) {
 
-  const metrics = [
-    { label: 'Estoque Geral', value: cor.estoqueGeral, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { label: 'Estoque Físico', value: cor.estoque, color: 'text-slate-600', bg: 'bg-slate-100' },
-    { label: 'Compras em Aberto', value: cor.compras, color: 'text-amber-600', bg: 'bg-amber-50' },
-    { label: 'Ordens de Produção', value: cor.op, color: 'text-purple-600', bg: 'bg-purple-50' },
-    { label: `Vendas (${windowLabel})`, value: cor[vendasKey] || 0, color: 'text-green-600', bg: 'bg-green-50' },
-    { label: `Consumo (${windowLabel})`, value: consumoValue, color: 'text-orange-600', bg: 'bg-orange-50' },
-  ];
+  const [windowKey, setWindowKey] = useState("consumo_12m");
+
+  const consumo = cor?.[windowKey] ?? 0;
+
+  const vendasKey = windowKey.replace("consumo", "vendas");
+
+  const vendas = cor?.[vendasKey] ?? 0;
+
+  const trend = buildWindowTrend(
+    cor.consumoByDay,
+    cor.vendasByDay,
+    windowKey
+  );
+
+  const demanda = consumo + vendas;
+  const estoqueTotal =
+  (cor?.estoque || 0) +
+  (cor?.compras || 0) +
+  (cor?.op || 0);
+
+  const windowLabel =
+    WINDOWS.find(w => w.key === windowKey)?.label || "";
 
   return (
-    <Card className="p-5">
-      <Button variant="ghost" size="sm" onClick={onBack} className="mb-2 -ml-2 text-muted-foreground">
-        <ArrowLeft className="h-4 w-4 mr-1" />
-        Voltar para as famílias
-      </Button>
-      <div className="mb-4">
-        <h2 className="text-xl font-bold">{familia}</h2>
-        <p className="text-sm text-muted-foreground">
-          Cor selecionada: <span className="font-semibold text-foreground">{cor.cor}</span>
+
+    <Card className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+
+  <div>
+
+    <h2 className="text-2xl font-bold">
+      {familia}
+    </h2>
+
+    <p className="text-muted-foreground">
+      Cor:
+      <strong className="ml-2">
+        {cor.cor}
+      </strong>
+    </p>
+
+  </div>
+
+  {onBack && (
+    <button
+      onClick={onBack}
+      className="px-4 py-2 rounded-lg border hover:bg-slate-100"
+    >
+      Voltar
+    </button>
+  )}
+
+</div>
+
+      <div>
+
+        <h2 className="text-2xl font-bold">
+          {familia}
+        </h2>
+
+        <p className="text-muted-foreground">
+
+          Cor selecionada:
+
+          <strong className="ml-2">
+            {cor.cor}
+          </strong>
+
         </p>
+
+      </div>
+            <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
+
+        <Card className="p-4">
+    <p className="text-sm text-slate-500">Estoque</p>
+    <p className="text-2xl font-bold">
+        {fmtQty(cor.estoque)}
+    </p>
+</Card>
+
+        <Card className="p-4">
+    <p className="text-sm text-slate-500">
+        Compras
+    </p>
+
+    <p className="text-2xl font-bold">
+        {fmtQty(cor.compras)}
+    </p>
+</Card>
+
+        <Card className="p-4">
+    <p className="text-sm text-slate-500">
+        Ordens de Produção
+    </p>
+
+    <p className="text-2xl font-bold">
+        {fmtQty(cor.op)}
+    </p>
+</Card>
+
+        <Card className="p-4">
+    <p className="text-sm text-slate-500">
+        Consumo
+    </p>
+
+    <p className="text-2xl font-bold">
+        {fmtQty(consumo)}
+    </p>
+</Card>
+
+        <Card className="p-4">
+    <p className="text-sm text-slate-500">
+        Vendas
+    </p>
+
+    <p className="text-2xl font-bold">
+        {fmtQty(vendas)}
+    </p>
+</Card>
+
+        <Card className="p-4">
+    <p className="text-sm text-slate-500">
+        Demanda
+    </p>
+
+    <p className="text-2xl font-bold">
+        {fmtQty(demanda)}
+    </p>
+</Card>
+
       </div>
 
-      <div className="mb-5">
-        <p className="text-xs font-medium text-muted-foreground mb-2">Janela de consumo</p>
-        <div className="flex flex-wrap rounded-lg border bg-card p-1 gap-1 w-fit">
-          {WINDOWS.map(w => (
+      <PlanningCard planejamento={cor.planejamento} />
+
+      <div>
+
+        <p className="text-sm font-medium mb-3">
+          Janela de análise
+        </p>
+
+        <div className="flex flex-wrap gap-2">
+
+          {WINDOWS.map((w) => (
+
             <button
               key={w.key}
               onClick={() => setWindowKey(w.key)}
-              className={`px-3 py-1.5 text-sm rounded-md font-medium transition-colors ${
+              className={`px-4 py-2 rounded-lg border transition-all text-sm ${
                 windowKey === w.key
-                  ? 'bg-primary text-primary-foreground'
-                  : 'hover:bg-muted text-muted-foreground'
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-white hover:bg-slate-100"
               }`}
             >
               {w.label}
             </button>
+
           ))}
+
         </div>
+
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-5">
-        {metrics.map(m => (
-          <div key={m.label} className={`rounded-lg p-3 ${m.bg}`}>
-            <p className="text-xs text-muted-foreground">{m.label}</p>
-            <p className={`text-lg font-bold ${m.color}`}>{fmtQty(m.value)}</p>
-          </div>
-        ))}
-      </div>
+      <div>
 
-      <div className="mb-2">
-        <h3 className="text-sm font-semibold">Tendência de Consumo e Vendas — {windowLabel}</h3>
+        <h3 className="font-semibold mb-3">
+          Tendência de Consumo × Vendas ({windowLabel})
+        </h3>
+
+        <div className="rounded-xl border bg-white p-4">
+
+          <ConsumoVendasChart
+            data={trend}
+          />
+
+        </div>
+
       </div>
-      <div className="border rounded-lg p-3">
-        <ConsumoVendasChart data={trend} />
+            <div>
+
+        <div className="flex items-center justify-between mb-4">
+
+          <h3 className="text-lg font-semibold">
+            Produtos da Cor
+          </h3>
+
+          <span className="text-sm text-muted-foreground">
+            {produtos.length} itens
+          </span>
+
+        </div>
+
+        <div className="rounded-xl border overflow-x-auto">
+
+          <table className="min-w-full text-sm">
+
+            <thead className="bg-slate-100">
+
+              <tr>
+
+                <th className="text-left px-3 py-3">Código</th>
+
+                <th className="text-left px-3 py-3">
+                  Produto
+                </th>
+
+                <th className="text-right px-3 py-3">
+                  Estoque
+                </th>
+
+                <th className="text-right px-3 py-3">
+                  Compras
+                </th>
+
+                <th className="text-right px-3 py-3">
+                  OP
+                </th>
+
+                <th className="text-right px-3 py-3">
+                  Cobertura
+                </th>
+
+                <th className="text-right px-3 py-3">
+                  Comprar
+                </th>
+
+                <th className="text-center px-3 py-3">
+                  Status
+                </th>
+
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              {produtos.length === 0 ? (
+
+                <tr>
+
+                  <td
+                    colSpan={8}
+                    className="py-10 text-center text-slate-400"
+                  >
+
+                    Nenhum produto encontrado.
+
+                  </td>
+
+                </tr>
+
+              ) : (
+
+                produtos.map((item) => (
+
+                  <tr
+    key={item.produto}
+    className="border-t hover:bg-slate-50"
+>
+
+                    <td className="px-3 py-2">
+                      {item.produto}
+                    </td>
+
+                    <td className="px-3 py-2">
+                      {item.desc}
+                    </td>
+
+                    <td className="px-3 py-2 text-right">
+                      {fmtQty(item.estoque)}
+                    </td>
+
+                    <td className="px-3 py-2 text-right">
+                      {fmtQty(item.compras)}
+                    </td>
+
+                    <td className="px-3 py-2 text-right">
+                      {fmtQty(item.op)}
+                    </td>
+
+                    <td className="px-3 py-2 text-right">
+                      {item.planejamento?.coberturaMeses?.toFixed?.(1) ?? "-"}
+                    </td>
+
+                    <td className="px-3 py-2 text-right">
+                      {fmtQty(item.planejamento?.sugestao)}
+                    </td>
+
+                    <td className="px-3 py-2 text-center">
+
+                      <span
+                        className={`px-2 py-1 rounded-full text-xs ${
+                          (item.planejamento?.sugestao || 0) > 0
+                            ? "bg-red-100 text-red-700"
+                            : "bg-green-100 text-green-700"
+                        }`}
+                      >
+                        {(item.planejamento?.sugestao || 0) > 0 ? "Comprar" : "OK"}
+                      </span>
+
+                    </td>
+
+                  </tr>
+
+                ))
+
+              )}
+
+            </tbody>
+
+          </table>
+
+        </div>
+
       </div>
-    </Card>
+          </Card>
+
   );
+
 }
