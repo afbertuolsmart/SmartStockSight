@@ -1,5 +1,5 @@
 export async function loadAllData() {
-  const response = await fetch("http://192.168.10.92:3001/api/dados", {
+  const response = await fetch("https://smartstocksight-backend.onrender.com/api/dados", {
     cache: "no-store"
   });
 
@@ -10,7 +10,7 @@ export async function loadAllData() {
   const data = await response.json();
 
   return {
-    estoque: (data["Estoque.xlsx"] || []).map(r => ({
+    estoque: (data.estoque || []).map(r => ({
       produto: r["Produto"],
       desc_completa: r["Desc.completa"],
       qtd_fisica: Number(r["Qtd.física"]) || 0,
@@ -21,7 +21,7 @@ export async function loadAllData() {
       colecao: r["Coleção"]
     })),
 
-    compras: (data["Compras.xlsx"] || []).map(r => ({
+    compras: (data.compras || []).map(r => ({
       produto: r["Produto"],
       desc_completa: r["Desc.completa"],
       qtde: Number(r["Qtde"]) || 0,
@@ -32,7 +32,7 @@ export async function loadAllData() {
       subgrupo: r["Subgrupo"]
     })),
 
-    consumo: (data["Consumo.xlsx"] || []).map(r => ({
+    consumo: (data.consumo || []).map(r => ({
       cod_prod: r["Cód.prod"],
       produto: r["Cód.prod"],
       desc_completa: r["Desc.completa"],
@@ -44,7 +44,7 @@ export async function loadAllData() {
       descr_orig_movto: r["Descr.Orig.movto"]
     })),
 
-    vendas: (data["Vendas.xlsx"] || []).map(r => ({
+    vendas: (data.vendas || []).map(r => ({
       produto: r["Produto"],
       desc_completa: r["Desc.completa"],
       qtd_faturada: Number(r["Qtd.faturada"]) || 0,
@@ -54,7 +54,7 @@ export async function loadAllData() {
       sig_emp: r["Sig.emp"]
     })),
 
-    ordensProducao: (data["OP.xlsx"] || []).map(r => ({
+    ordensProducao: (data.op || []).map(r => ({
       produto: r["Produto"],
       desc_completa: r["Desc.completa"],
       qtd_produzir: Number(r["Qtd.produzir"]) || 0,
