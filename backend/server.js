@@ -26,6 +26,9 @@ const FILES = [
     "OP.xlsx"
 ];
 
+let ultimaAtualizacao = null;
+let proximaAtualizacao = null;
+let tempoAtualizacao = 0;
 
 
 async function criarDrive() {
@@ -177,9 +180,19 @@ async function carregarArquivos() {
 
 async function atualizarDados() {
 
+    const inicio = Date.now();
+
     try {
 
         await carregarArquivos();
+
+        ultimaAtualizacao = new Date();
+
+        proximaAtualizacao = new Date(
+            Date.now() + 5 * 60 * 1000
+        );
+
+        tempoAtualizacao = Date.now() - inicio;
 
     } catch (erro) {
 
@@ -210,6 +223,37 @@ app.get("/api/dados", (req, res) => {
     res.json(getCache());
 
 });
+app.get("/api/status", (req, res) => {
+
+    const cache = getCache();
+
+    res.json({
+
+        status: "online",
+
+        ultimaAtualizacao,
+
+        proximaAtualizacao,
+
+        tempoAtualizacao,
+
+        arquivos: {
+
+            estoque: cache.estoque.length,
+
+            compras: cache.compras.length,
+
+            consumo: cache.consumo.length,
+
+            vendas: cache.vendas.length,
+
+            op: cache.op.length
+
+        }
+
+    });
+
+});
 
 (async () => {
 
@@ -230,10 +274,12 @@ app.get("/api/dados", (req, res) => {
 
 setInterval(async () => {
 
+    console.log("");
     console.log("Atualizando cache...");
+    console.log("");
 
     await atualizarDados();
 
-}, 30 * 1000);
+}, 5 * 60 * 1000);
 
 })();

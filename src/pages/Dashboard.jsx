@@ -5,6 +5,7 @@ import { SummaryCards } from '@/components/dashboard/SummaryCards';
 import { FamilyCard } from '@/components/dashboard/FamilyCard';
 import { ColorAnalysisPanel } from '@/components/dashboard/ColorAnalysisPanel';
 import { Loader2 } from 'lucide-react';
+import SystemStatus from "@/components/system/SystemStatus";
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -31,7 +32,7 @@ useEffect(() => {
         }
     };
 
-    const id = setInterval(atualizar, 5000);
+    const id = setInterval(atualizar, 5 * 60 * 1000);
 
     return () => clearInterval(id);
 }, []);
@@ -83,14 +84,25 @@ useEffect(() => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold">Dashboard de Compras, Estoque e Consumo</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Análise consolidada por família e cor de produto — Base: 23/07/2026
-          </p>
-        </div>
+    <div className="min-h-screen bg-slate-100 p-4 md:p-6">
+      <div className="max-w-7xl mx-auto rounded-3xl bg-white/70 backdrop-blur-sm p-6">
+        <div className="mb-6 grid grid-cols-1 xl:grid-cols-3 gap-4">
+
+    <div className="xl:col-span-2">
+
+        <h1 className="text-3xl font-bold">
+            Dashboard de Compras, Estoque e Consumo
+        </h1>
+
+        <p className="text-sm text-muted-foreground mt-2">
+            Análise consolidada por família e cor de produto
+        </p>
+
+    </div>
+
+    <SystemStatus />
+
+</div>
 
         <FilterBar
           sigFilter={sigFilter}
