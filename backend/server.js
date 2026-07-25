@@ -5,6 +5,7 @@ import { google } from "googleapis";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { getCache, setCache } from "./services/cacheService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,13 +26,7 @@ const FILES = [
     "OP.xlsx"
 ];
 
-let dados = {
-    estoque: [],
-    compras: [],
-    consumo: [],
-    vendas: [],
-    op: []
-};
+
 
 async function criarDrive() {
 
@@ -174,7 +169,7 @@ async function carregarArquivos() {
 
     );
 
-    dados = resultado;
+    setCache(resultado);
 
     console.log("Todos os arquivos disponíveis foram processados.");
 
@@ -200,11 +195,11 @@ app.get("/", (req, res) => {
     res.json({
         status: "online",
         arquivos: {
-            estoque: dados.estoque.length,
-            compras: dados.compras.length,
-            consumo: dados.consumo.length,
-            vendas: dados.vendas.length,
-            op: dados.op.length
+    estoque: getCache().estoque.length,
+    compras: getCache().compras.length,
+    consumo: getCache().consumo.length,
+    vendas: getCache().vendas.length,
+    op: getCache().op.length
         }
     });
 
@@ -212,7 +207,7 @@ app.get("/", (req, res) => {
 
 app.get("/api/dados", (req, res) => {
 
-    res.json(dados);
+    res.json(getCache());
 
 });
 
@@ -232,5 +227,13 @@ app.get("/api/dados", (req, res) => {
         console.log("");
 
     });
+
+setInterval(async () => {
+
+    console.log("Atualizando cache...");
+
+    await atualizarDados();
+
+}, 30 * 1000);
 
 })();
