@@ -182,7 +182,7 @@ export default function ColorAnalysisPanel({
 
 
         {/* PLANEJAMENTO */}
-        <div className="mt-10">
+       <div className="mt-40">
 
   <PlanningCard
     planejamento={cor.planejamento}
