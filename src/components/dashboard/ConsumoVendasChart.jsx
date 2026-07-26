@@ -5,7 +5,7 @@ import { fmtQty } from '@/lib/dashboardData';
 export function ConsumoVendasChart({ data }) {
   return (
     <div className="w-full h-72">
-      <ResponsiveContainer width="100%" height="100%">
+     <ResponsiveContainer width="100%" height={300}>
         <LineChart data={data} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
           <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="#64748b" />

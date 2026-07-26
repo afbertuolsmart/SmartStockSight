@@ -214,24 +214,37 @@ useEffect(() => {
         </div>
 
         {selectedColor && selectedFam && selectedCor ? (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-1">
-              <FamilyCard
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+
+    <div className="lg:col-span-1 flex">
+        <div className="w-full">
+            <FamilyCard
                 family={selectedFam}
                 forceExpanded
                 selectedCorName={selectedColor.cor}
-                onSelectColor={(fam, orig, corName) => setSelectedColor({ familia: fam, origem: orig, cor: corName })}
-              />
-            </div>
-            <div className="lg:col-span-2 xl:col-span-2 w-full">
-              <ColorAnalysisPanel
-    familia={selectedFam.familia}
-    cor={selectedCor}
-    produtos={selectedCor?.itens || []}
-    onBack={() => setSelectedColor(null)}
-/>
-            </div>
-          </div>
+                onSelectColor={(fam, orig, corName) =>
+                    setSelectedColor({
+                        familia: fam,
+                        origem: orig,
+                        cor: corName,
+                    })
+                }
+            />
+        </div>
+    </div>
+
+    <div className="lg:col-span-2 flex">
+        <div className="w-full flex flex-col justify-between">
+            <ColorAnalysisPanel
+                familia={selectedFam.familia}
+                cor={selectedCor}
+                produtos={selectedCor?.itens || []}
+                onBack={() => setSelectedColor(null)}
+            />
+        </div>
+    </div>
+
+</div>
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
