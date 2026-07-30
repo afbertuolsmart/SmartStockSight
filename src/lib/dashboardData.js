@@ -1,9 +1,12 @@
 import { calculatePlanning } from "./planningEngine";
 
 export async function loadAllData() {
-const response = await fetch("http://localhost:3001/api/dados", {  
-    cache: "no-store"
-  });
+const response = await fetch(
+  "https://smartstocksight-backend.onrender.com/api/dados",
+  {
+    cache: "no-store",
+  }
+);
 
   if (!response.ok) {
     throw new Error("Erro ao carregar dados.");
