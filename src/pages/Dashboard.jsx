@@ -84,7 +84,7 @@ const selectedFam = selectedColor
   if (loading) {
     return (
   <div className="min-h-screen bg-slate-100 p-4 md:p-6">
-    <div className="max-w-[1800px] mx-auto rounded-3xl bg-white/70 backdrop-blur-sm p-6">
+    <div className="w-full max-w-[98vw] mx-auto p-6">
 
       <div className="mb-6 grid grid-cols-1 xl:grid-cols-3 gap-4">
         <div className="xl:col-span-2">
@@ -192,7 +192,14 @@ const selectedFam = selectedColor
 
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-6">
-      <div className="max-w-7xl mx-auto rounded-3xl bg-white/70 backdrop-blur-sm p-6">
+<div
+  className="
+    w-full
+    max-w-[1500px]
+    mx-auto
+    p-6
+"
+>
         <div className="mb-6 grid grid-cols-1 xl:grid-cols-3 gap-4">
 
     <div className="xl:col-span-2">

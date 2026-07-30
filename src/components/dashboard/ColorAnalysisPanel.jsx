@@ -80,8 +80,15 @@ export default function ColorAnalysisPanel({
       </div>
             <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
 
-        <Card className="p-3">
-    <p className="text-sm text-slate-500">Estoque</p>
+        <Card className="
+    p-4
+    bg-white
+    border-slate-300
+    shadow-md
+    hover:shadow-lg
+    transition-all
+">
+    <p className="text-sm font-semibold uppercase tracking-wide text-slate-600">Estoque</p>
     <p className="text-2xl font-bold">
         {fmtQty(cor.estoque)}
     </p>
@@ -174,7 +181,15 @@ export default function ColorAnalysisPanel({
           </h3>
 
 
-          <div className="rounded-xl border bg-white p-4 mt-8">
+          <div className="
+    rounded-2xl
+    border
+    border-slate-300
+    bg-white
+    shadow-md
+    p-6
+    mt-8
+">
     <ConsumoVendasChart data={trend} />
 </div>
 
