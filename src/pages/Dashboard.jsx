@@ -6,6 +6,7 @@ import { FamilyCard } from '@/components/dashboard/FamilyCard';
 import ColorAnalysisPanel from "@/components/dashboard/ColorAnalysisPanel";
 import { Loader2 } from 'lucide-react';
 import SystemStatus from "@/components/system/SystemStatus";
+import { GroupCard } from "@/components/dashboard/GroupCard";
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -48,19 +49,34 @@ useEffect(() => {
     return getSummary(data, sigFilter, origemFilter);
   }, [data, sigFilter, origemFilter]);
 
-  const filtered = useMemo(() => {
-    if (!search) return families;
-    const s = search.toLowerCase();
-    return families.filter(f => f.familia.toLowerCase().includes(s));
-  }, [families, search]);
+const filtered = useMemo(() => {
+  if (!search) return families;
+
+  const s = search.toLowerCase();
+
+  return families
+    .map(group => ({
+      ...group,
+      familias: group.familias.filter(f =>
+        f.familia.toLowerCase().includes(s)
+      )
+    }))
+    .filter(group => group.familias.length > 0);
+
+}, [families, search]);
 
   const handleSelectColor = (familia, origem, cor) => {
     setSelectedColor({ familia, origem, cor });
   };
 
-  const selectedFam = selectedColor
-    ? families.find(f => f.familia === selectedColor.familia && f.origem === selectedColor.origem)
-    : null;
+const selectedFam = selectedColor
+  ? families
+      .flatMap(g => g.familias)
+      .find(f =>
+        f.familia === selectedColor.familia &&
+        f.origem === selectedColor.origem
+      )
+  : null;
   const selectedCor = selectedFam
     ? selectedFam.cores.find(c => c.cor === selectedColor.cor)
     : null;
@@ -95,6 +111,8 @@ useEffect(() => {
 
       {summary && (
         <div className="my-6">
+
+<SummaryCards summary={summary} />
           <SummaryCards summary={summary} />
         </div>
       )}
@@ -247,15 +265,15 @@ useEffect(() => {
 </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filtered.map(fam => (
-                <FamilyCard
-                  key={`${fam.familia}-${fam.origem}`}
-                  family={fam}
-                  onSelectColor={handleSelectColor}
-                />
-              ))}
-            </div>
+            {filtered.map(group => (
+
+    <GroupCard
+        key={group.grupo}
+        group={group}
+        onSelectColor={handleSelectColor}
+    />
+
+))}
 
             {filtered.length === 0 && (
               <div className="text-center py-12 text-muted-foreground">

@@ -1,7 +1,7 @@
 import { calculatePlanning } from "./planningEngine";
 
 export async function loadAllData() {
-  const response = await fetch("https://smartstocksight-backend.onrender.com/api/dados", {
+const response = await fetch("http://localhost:3001/api/dados", {  
     cache: "no-store"
   });
 
@@ -10,18 +10,22 @@ export async function loadAllData() {
   }
 
   const data = await response.json();
+  console.log(data.consumo[0]);
 
   return {
-    estoque: (data.estoque || []).map(r => ({
-      produto: r["Produto"],
-      desc_completa: r["Desc.completa"],
-      qtd_fisica: Number(r["Qtd.física"]) || 0,
-      vlr_tot_est: Number(r["Vlr.tot.est"]) || 0,
-      grupo: r["Grupo"],
-      subgrupo: r["Subgrupo"],
-      sig_emp: r["Sig.emp"],
-      colecao: r["Coleção"]
-    })),
+    estoque: [
+  ...(data.estoque || []),
+  ...(data.estoqueBR || [])
+].map(r => ({
+  produto: r["Produto"],
+  desc_completa: r["Desc.completa"],
+  qtd_fisica: Number(r["Qtd.física"]) || 0,
+  vlr_tot_est: Number(r["Vlr.tot.est"]) || 0,
+  grupo: r["Grupo"],
+  subgrupo: r["Subgrupo"],
+  sig_emp: r["Sig.emp"],
+  colecao: r["Coleção"]
+})),
 
     compras: (data.compras || []).map(r => ({
       produto: r["Produto"],
@@ -46,24 +50,30 @@ export async function loadAllData() {
       descr_orig_movto: r["Descr.Orig.movto"]
     })),
 
-    vendas: (data.vendas || []).map(r => ({
-      produto: r["Produto"],
-      desc_completa: r["Desc.completa"],
-      qtd_faturada: Number(r["Qtd.faturada"]) || 0,
-      dt_faturam: r["Dt.faturam"],
-      grupo: r["Grupo"],
-      subgrupo: r["Subgrupo"],
-      sig_emp: r["Sig.emp"]
-    })),
+    vendas: [
+  ...(data.vendas || []),
+  ...(data.vendasBR || [])
+].map(r => ({
+  produto: r["Produto"],
+  desc_completa: r["Desc.completa"],
+  qtd_faturada: Number(r["Qtd.faturada"]) || 0,
+  dt_faturam: r["Dt.faturam"],
+  grupo: r["Grupo"],
+  subgrupo: r["Subgrupo"],
+  sig_emp: r["Sig.emp"]
+})),
 
-    ordensProducao: (data.op || []).map(r => ({
-      produto: r["Produto"],
-      desc_completa: r["Desc.completa"],
-      qtd_produzir: Number(r["Qtd.produzir"]) || 0,
-      dt_saida: r["Dt.entr.(data saída)"],
-      grupo: r["Grupo"],
-      subgrupo: r["Subgrupo"]
-    }))
+ordensProducao: [
+  ...(data.op || []),
+  ...(data.opBR || [])
+].map(r => ({
+  produto: r["Produto"],
+  desc_completa: r["Desc.completa"],
+  qtd_produzir: Number(r["Qtd.produzir"]) || 0,
+  dt_saida: r["Dt.entr.(data saída)"],
+  grupo: r["Grupo"],
+  subgrupo: r["Subgrupo"]
+}))
   };
 }
 
@@ -306,20 +316,49 @@ export function aggregateData(rawData, sigFilter, origemFilter) {
   const familiaData = buildFamiliaData(rawData.estoque);
   const families = {};
 
-  function getFam(familia, origem) {
-    if (!families[familia]) {
-      families[familia] = {
-        familia, origens: new Set(),
-        estoque: 0, compras: 0, op: 0, vendas: 0, consumo: 0, valorEstoque: 0,
-        estoqueRS: 0, estoqueSC: 0, cores: {},
-        consumoByDay: {}, vendasByDay: {},
-        consumo_1m: 0, consumo_3m: 0, consumo_6m: 0, consumo_12m: 0,
-        vendas_1m: 0, vendas_3m: 0, vendas_6m: 0, vendas_12m: 0,
-      };
+function getFam(grupo, familia, origem) {
+
+    const key = `${grupo}|${familia}`;
+
+    if (!families[key]) {
+
+        families[key] = {
+            grupo,
+            familia,
+            origens: new Set(),
+
+            estoque: 0,
+            compras: 0,
+            op: 0,
+            vendas: 0,
+            consumo: 0,
+            valorEstoque: 0,
+
+            estoqueRS: 0,
+            estoqueSC: 0,
+
+            cores: {},
+
+            consumoByDay: {},
+            vendasByDay: {},
+
+            consumo_1m: 0,
+            consumo_3m: 0,
+            consumo_6m: 0,
+            consumo_12m: 0,
+
+            vendas_1m: 0,
+            vendas_3m: 0,
+            vendas_6m: 0,
+            vendas_12m: 0,
+        };
+
     }
-    families[familia].origens.add(origem);
-    return families[familia];
-  }
+
+    families[key].origens.add(origem);
+
+    return families[key];
+}
   function excelDateToString(excelDate) {
   if (!excelDate) return "";
 
@@ -361,7 +400,7 @@ export function aggregateData(rawData, sigFilter, origemFilter) {
     const origem = getOrigem(r.subgrupo);
     if (origemFilter && origem !== origemFilter) return;
     if (sigFilter && r.sig_emp !== sigFilter) return;
-    const fam = getFam(familia, origem);
+    const fam = getFam(r.grupo, familia, origem);
     const c = getCor(fam, cor);
     const qty = r.qtd_fisica || 0;
     fam.estoque += qty; c.estoque += qty;
@@ -379,7 +418,7 @@ export function aggregateData(rawData, sigFilter, origemFilter) {
     const { familia, cor } = parseFamiliaCor(r.desc_completa, familiaData);
     const origem = getOrigem(r.subgrupo);
     if (origemFilter && origem !== origemFilter) return;
-    const fam = getFam(familia, origem);
+    const fam = getFam(r.grupo, familia, origem);
     const c = getCor(fam, cor);
     const qty = r.qtd_aberto || 0;
     fam.compras += qty; c.compras += qty;
@@ -390,7 +429,7 @@ export function aggregateData(rawData, sigFilter, origemFilter) {
     const { familia, cor } = parseFamiliaCor(r.desc_completa, familiaData);
     const origem = getOrigem(r.subgrupo);
     if (origemFilter && origem !== origemFilter) return;
-    const fam = getFam(familia, origem);
+    const fam = getFam(r.grupo, familia, origem);
     const c = getCor(fam, cor);
     const qty = r.qtd_movimentada || 0;
     fam.consumo += qty; c.consumo += qty;
@@ -420,7 +459,7 @@ const w = consumoWindows(data);
     const { familia, cor } = parseFamiliaCor(r.desc_completa, familiaData);
     const origem = getOrigem(r.subgrupo);
     if (origemFilter && origem !== origemFilter) return;
-    const fam = getFam(familia, origem);
+    const fam = getFam(r.grupo, familia, origem);
     const c = getCor(fam, cor);
     const qty = r.qtd_produzir || 0;
     fam.op += qty; c.op += qty;
@@ -434,7 +473,7 @@ rawData.vendas.forEach(r => {
   if (origemFilter && origem !== origemFilter) return;
   if (sigFilter && r.sig_emp !== sigFilter) return;
 
-  const fam = getFam(familia, origem);
+  const fam = getFam(r.grupo, familia, origem);
   const c = getCor(fam, cor);
 
   const qty = r.qtd_faturada || 0;
@@ -484,7 +523,7 @@ rawData.vendas.forEach(r => {
     item.vendas_12m += qty;
   }
 });
-  return Object.values(families).map(fam => {
+  const listaFamilias = Object.values(families).map(fam => {
     fam.origem = fam.origens.size === 1 ? [...fam.origens][0] : 'Misto';
     fam.estoqueGeral = fam.estoque + fam.compras + fam.op;
     fam.cores = Object.values(fam.cores).map(cor => {
@@ -524,34 +563,79 @@ fam.planejamento = calculatePlanning({
       return cor;
     }).sort((a, b) => b.estoqueGeral - a.estoqueGeral);
     return fam;
-  }).sort((a, b) => b.estoqueGeral - a.estoqueGeral);
+}).sort((a, b) => b.estoqueGeral - a.estoqueGeral);
+
+const grupos = {};
+
+listaFamilias.forEach(fam => {
+
+    const nomeGrupo =
+    String(fam.grupo) === "39"
+        ? "STK"
+        : (fam.grupo || "Sem Grupo");
+
+    if (!grupos[nomeGrupo]) {
+        grupos[nomeGrupo] = {
+            grupo: nomeGrupo,
+            familias: []
+        };
+    }
+
+    grupos[nomeGrupo].familias.push(fam);
+
+});
+
+return Object.values(grupos).filter(
+    g => g.grupo !== "Sem Grupo"
+);
 }
 
 export function getSummary(rawData, sigFilter, origemFilter) {
   let estoque = 0, compras = 0, op = 0, vendas = 0, consumo = 0, valorEstoque = 0;
+
   rawData.estoque.forEach(r => {
     if (origemFilter && getOrigem(r.subgrupo) !== origemFilter) return;
     if (sigFilter && r.sig_emp !== sigFilter) return;
     estoque += r.qtd_fisica || 0;
     valorEstoque += r.vlr_tot_est || 0;
   });
+
   rawData.compras.forEach(r => {
     if (origemFilter && getOrigem(r.subgrupo) !== origemFilter) return;
     compras += r.qtd_aberto || 0;
   });
-  rawData.consumo.forEach(r => {
-    if (origemFilter && getOrigem(r.subgrupo) !== origemFilter) return;
-    consumo += r.qtd_movimentada || 0;
-  });
+
+rawData.consumo.forEach(r => {
+  if (origemFilter && getOrigem(r.subgrupo) !== origemFilter) return;
+
+  consumo += r.qtd_movimentada || 0;
+});
+
+console.log({
+  consumo,
+  totalRegistros: rawData.consumo.length,
+  primeiro: rawData.consumo[0]
+}); 
+
   rawData.ordensProducao.forEach(r => {
     if (origemFilter && getOrigem(r.subgrupo) !== origemFilter) return;
     op += r.qtd_produzir || 0;
   });
+
   rawData.vendas.forEach(r => {
     if (origemFilter && getOrigem(r.subgrupo) !== origemFilter) return;
     if (sigFilter && r.sig_emp !== sigFilter) return;
     vendas += r.qtd_faturada || 0;
   });
-  return { estoque, compras, op, vendas, consumo, valorEstoque, estoqueGeral: estoque + compras + op };
+
+  return {
+    estoque,
+    compras,
+    op,
+    vendas,
+    consumo,
+    valorEstoque,
+    estoqueGeral: estoque + compras + op
+  };
 }
 

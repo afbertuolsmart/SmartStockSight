@@ -7,7 +7,7 @@ import {
   Clock
 } from "lucide-react";
 
-function getStatus(status) {
+function getStatus(status, isBeiraRio) {
   switch (status) {
     case "CRÍTICO":
       return {
@@ -38,11 +38,12 @@ function fmt(numero) {
   });
 }
 
-export function PlanningCard({ planejamento }) {
+export function PlanningCard({ planejamento, grupo }) {
 
   if (!planejamento) return null;
+  const isBeiraRio = grupo === "BEIRA RIO";
 
-  const status = getStatus(planejamento.status);
+  const status = getStatus(planejamento.status, isBeiraRio);
   const Icon = status.icon;
 
   return (
@@ -54,8 +55,10 @@ export function PlanningCard({ planejamento }) {
 
           <div>
             <h3 className="font-semibold text-sm">
-              Planejamento de Compras
-            </h3>
+  {isBeiraRio
+    ? "Planejamento de Produção"
+    : "Planejamento de Compras"}
+</h3>
 
             <p className="text-xs text-muted-foreground">
               Sugestão automática
@@ -103,8 +106,8 @@ export function PlanningCard({ planejamento }) {
 
           <div className="bg-slate-50 rounded-lg p-3">
             <p className="text-xs text-muted-foreground">
-              Comprar
-            </p>
+  {isBeiraRio ? "Produzir" : "Comprar"}
+</p>
 
             <p className="font-bold text-indigo-700">
               {fmt(planejamento.quantidadeComprar)}

@@ -62,7 +62,10 @@ export function FamilyCard({ family, onSelectColor, forceExpanded, selectedCorNa
             <p className="font-semibold text-orange-700">{fmtQty(family.consumo)}</p>
           </div>
         </div>
-        <PlanningCard planejamento={family.planejamento} />
+        <PlanningCard
+  planejamento={family.planejamento}
+  grupo={family.grupo}
+/>
 
         {(family.estoqueRS > 0 || family.estoqueSC > 0) && (
           <div className="flex gap-4 mt-2 text-xs text-muted-foreground">

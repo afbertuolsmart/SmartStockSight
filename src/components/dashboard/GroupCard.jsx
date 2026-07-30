@@ -1,0 +1,66 @@
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { ChevronDown, ChevronRight, Folder } from "lucide-react";
+import { FamilyCard } from "./FamilyCard";
+
+export function GroupCard({
+    group,
+    onSelectColor
+}) {
+    const [open, setOpen] = useState(true);
+
+    return (
+        <Card className="mb-8">
+
+            <div
+                className="flex items-center justify-between p-5 cursor-pointer hover:bg-slate-50"
+                onClick={() => setOpen(!open)}
+            >
+
+                <div className="flex items-center gap-3">
+
+                    {open
+                        ? <ChevronDown size={18}/>
+                        : <ChevronRight size={18}/>
+                    }
+
+                    <Folder className="text-blue-600"/>
+
+                    <div>
+
+                        <h2 className="text-xl font-semibold">
+                            {group.grupo}
+                        </h2>
+
+                        <p className="text-sm text-slate-500">
+                            {group.familias.length} famílias
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {open && (
+
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
+
+                    {group.familias.map(fam => (
+
+                        <FamilyCard
+                            key={fam.familia}
+                            family={fam}
+                            onSelectColor={onSelectColor}
+                        />
+
+                    ))}
+
+                </div>
+
+            )}
+
+        </Card>
+    );
+
+}

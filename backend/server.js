@@ -23,9 +23,12 @@ const FILES = [
     "Compras.xlsx",
     "Consumo.xlsx",
     "Vendas.xlsx",
-    "OP.xlsx"
-];
+    "OP.xlsx",
 
+    "ESTOQUEBR.xlsx",
+    "VENDASBR.xlsx",
+    "OPBR.xlsx"
+];
 let ultimaAtualizacao = null;
 let proximaAtualizacao = null;
 let tempoAtualizacao = 0;
@@ -104,7 +107,6 @@ function lerWorkbook(buffer) {
             defval: ""
         }
     );
-
 }
 async function carregarArquivos() {
 
@@ -134,29 +136,57 @@ async function carregarArquivos() {
 
                 const json = lerWorkbook(buffer);
 
+if (arquivo === "Consumo.xlsx") {
+    console.log("==================================");
+    console.log("Primeiro registro:");
+    console.dir(json[0], { depth: null });
+
+    console.log("Cabeçalhos:");
+    console.log(Object.keys(json[0]));
+    console.log("==================================");
+}
+                if (arquivo === "Consumo.xlsx") {
+    console.log("Primeira linha:");
+    console.log(json[0]);
+
+    console.log("Colunas:");
+    console.log(Object.keys(json[0]));
+}
+
                 switch (arquivo) {
 
-                    case "Estoque.xlsx":
-                        resultado.estoque = json;
-                        break;
+    case "Estoque.xlsx":
+        resultado.estoque = json;
+        break;
 
-                    case "Compras.xlsx":
-                        resultado.compras = json;
-                        break;
+    case "Compras.xlsx":
+        resultado.compras = json;
+        break;
 
-                    case "Consumo.xlsx":
-                        resultado.consumo = json;
-                        break;
+    case "Consumo.xlsx":
+        resultado.consumo = json;
+        break;
 
-                    case "Vendas.xlsx":
-                        resultado.vendas = json;
-                        break;
+    case "Vendas.xlsx":
+        resultado.vendas = json;
+        break;
 
-                    case "OP.xlsx":
-                        resultado.op = json;
-                        break;
+    case "OP.xlsx":
+        resultado.op = json;
+        break;
 
-                }
+    case "ESTOQUEBR.xlsx":
+    resultado.estoqueBR = json;
+    break;
+
+case "VENDASBR.xlsx":
+    resultado.vendasBR = json;
+    break;
+
+case "OPBR.xlsx":
+    resultado.opBR = json;
+    break;
+}
 
                 console.log(`✓ ${arquivo} carregado (${json.length} registros)`);
 
@@ -208,12 +238,16 @@ app.get("/", (req, res) => {
     res.json({
         status: "online",
         arquivos: {
-    estoque: getCache().estoque.length,
-    compras: getCache().compras.length,
-    consumo: getCache().consumo.length,
-    vendas: getCache().vendas.length,
-    op: getCache().op.length
-        }
+    estoque: getCache().estoque?.length || 0,
+    compras: getCache().compras?.length || 0,
+    consumo: getCache().consumo?.length || 0,
+    vendas: getCache().vendas?.length || 0,
+    op: getCache().op?.length || 0,
+
+    estoqueBR: getCache().estoqueBR?.length || 0,
+    vendasBR: getCache().vendasBR?.length || 0,
+    opBR: getCache().opBR?.length || 0
+}
     });
 
 });
@@ -239,17 +273,16 @@ app.get("/api/status", (req, res) => {
 
         arquivos: {
 
-            estoque: cache.estoque.length,
+    estoque: cache.estoque?.length || 0,
+    compras: cache.compras?.length || 0,
+    consumo: cache.consumo?.length || 0,
+    vendas: cache.vendas?.length || 0,
+    op: cache.op?.length || 0,
 
-            compras: cache.compras.length,
-
-            consumo: cache.consumo.length,
-
-            vendas: cache.vendas.length,
-
-            op: cache.op.length
-
-        }
+    estoqueBR: cache.estoqueBR?.length || 0,
+    vendasBR: cache.vendasBR?.length || 0,
+    opBR: cache.opBR?.length || 0
+}
 
     });
 
