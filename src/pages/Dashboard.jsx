@@ -7,15 +7,18 @@ import ColorAnalysisPanel from "@/components/dashboard/ColorAnalysisPanel";
 import { Loader2 } from 'lucide-react';
 import SystemStatus from "@/components/system/SystemStatus";
 import { GroupCard } from "@/components/dashboard/GroupCard";
+import logo from "../assets/smart-group.png";
+import KpiDetail from "@/components/dashboard/KpiDetail";
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [sigFilter, setSigFilter] = useState('');
+  const [sigFilter, setSigFilter] = useState('AGR');
   const [origemFilter, setOrigemFilter] = useState('');
   const [search, setSearch] = useState('');
   const [selectedColor, setSelectedColor] = useState(null);
+  const [selectedKpi, setSelectedKpi] = useState(null);
 
 
   useEffect(() => {
@@ -113,7 +116,10 @@ const selectedFam = selectedColor
         <div className="my-6">
 
 <SummaryCards summary={summary} />
-          <SummaryCards summary={summary} />
+          <SummaryCards
+    summary={summary}
+    onCardClick={setSelectedKpi}
+/>
         </div>
       )}
 
@@ -204,12 +210,26 @@ const selectedFam = selectedColor
 
     <div className="xl:col-span-2">
 
-        <h1 className="text-3xl font-bold">
-            Dashboard de Compras, Estoque e Consumo
-        </h1>
+        <div className="flex items-center gap-5">
+  <img
+  src={logo}
+  alt="Smart Group"
+  className="h-20 w-auto"
+/>
+
+  <div>
+    <h1 className="text-4xl font-bold">
+      Analise Intregrada de Suprimentos
+    </h1>
+
+    <p className="text-muted-foreground">
+      Análise consolidada por família
+    </p>
+  </div>
+</div>
 
         <p className="text-sm text-muted-foreground mt-2">
-            Análise consolidada por família e cor de produto
+            
         </p>
 
     </div>
@@ -228,10 +248,22 @@ const selectedFam = selectedColor
         />
 
         {summary && (
-          <div className="mb-6">
-            <SummaryCards summary={summary} />
-          </div>
-        )}
+  <div className="mb-6">
+    <div className="rounded-3xl bg-gradient-to-b from-slate-100/60 to-slate-50 p-4">
+      <SummaryCards
+  summary={summary}
+  onCardClick={(kpi) =>
+    setSelectedKpi((atual) => (atual === kpi ? null : kpi))
+  }
+/>
+    </div>
+
+    <KpiDetail
+      type={selectedKpi}
+      families={filtered}
+    />
+  </div>
+)}
 
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">Famílias de Produtos</h2>

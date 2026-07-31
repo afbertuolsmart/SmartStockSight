@@ -54,29 +54,50 @@ const response = await fetch(
     })),
 
     vendas: [
-  ...(data.vendas || []),
-  ...(data.vendasBR || [])
-].map(r => ({
-  produto: r["Produto"],
-  desc_completa: r["Desc.completa"],
-  qtd_faturada: Number(r["Qtd.faturada"]) || 0,
-  dt_faturam: r["Dt.faturam"],
-  grupo: r["Grupo"],
-  subgrupo: r["Subgrupo"],
-  sig_emp: r["Sig.emp"]
-})),
+  ...(data.vendas || []).map(r => ({
+    produto: r["Produto"],
+    desc_completa: r["Desc.completa"],
+    qtd_faturada: Number(r["Qtd.faturada"]) || 0,
+    vlr_un: Number(r["Vlr.un"]) || 0,
+    dt_faturam: r["Dt.faturam"],
+    grupo: r["Grupo"],
+    subgrupo: r["Subgrupo"],
+    sig_emp: r["Sig.emp"] || "SMT"
+  })),
+
+  ...(data.vendasBR || []).map(r => ({
+    produto: r["Produto"],
+    desc_completa: r["Desc.completa"],
+    qtd_faturada: Number(r["Qtd.faturada"]) || 0,
+    vlr_un: Number(r["Vlr.un"]) || 0,
+    dt_faturam: r["Dt.faturam"],
+    grupo: r["Grupo"],
+    subgrupo: r["Subgrupo"],
+    sig_emp: "SM3"
+  }))
+],
 
 ordensProducao: [
-  ...(data.op || []),
-  ...(data.opBR || [])
-].map(r => ({
-  produto: r["Produto"],
-  desc_completa: r["Desc.completa"],
-  qtd_produzir: Number(r["Qtd.produzir"]) || 0,
-  dt_saida: r["Dt.entr.(data saída)"],
-  grupo: r["Grupo"],
-  subgrupo: r["Subgrupo"]
-}))
+  ...(data.op || []).map(r => ({
+    produto: r["Produto"],
+    desc_completa: r["Desc.completa"],
+    qtd_produzir: Number(r["Qtd.produzir"]) || 0,
+    dt_saida: r["Dt.entr.(data saída)"],
+    grupo: r["Grupo"],
+    subgrupo: r["Subgrupo"],
+    empresa: "SMART"
+  })),
+
+  ...(data.opBR || []).map(r => ({
+    produto: r["Produto"],
+    desc_completa: r["Desc.completa"],
+    qtd_produzir: Number(r["Qtd.produzir"]) || 0,
+    dt_saida: r["Dt.entr.(data saída)"],
+    grupo: r["Grupo"],
+    subgrupo: r["Subgrupo"],
+    empresa: "BEIRA_RIO"
+  }))
+]
   };
 }
 
@@ -354,6 +375,17 @@ function getFam(grupo, familia, origem) {
             vendas_3m: 0,
             vendas_6m: 0,
             vendas_12m: 0,
+            precoMedio_3m: 0,
+precoMedio_6m: 0,
+precoMedio_12m: 0,
+
+_valorVenda3m: 0,
+_valorVenda6m: 0,
+_valorVenda12m: 0,
+
+_qtdVenda3m: 0,
+_qtdVenda6m: 0,
+_qtdVenda12m: 0,
         };
 
     }
@@ -388,13 +420,43 @@ function getFam(grupo, familia, origem) {
 
   function getItem(cor, produto, desc) {
     if (!cor.itens[produto]) {
-      cor.itens[produto] = {
-        produto, desc, origem: '', estoque: 0, compras: 0, op: 0, vendas: 0, consumo: 0,
-        valorEstoque: 0, estoqueRS: 0, estoqueSC: 0,
-        consumo_1m: 0, consumo_3m: 0, consumo_6m: 0, consumo_12m: 0,
-        vendas_1m: 0, vendas_3m: 0, vendas_6m: 0, vendas_12m: 0,
-      };
-    }
+  cor.itens[produto] = {
+    produto,
+    desc,
+    origem: "",
+    estoque: 0,
+    compras: 0,
+    op: 0,
+    vendas: 0,
+    consumo: 0,
+
+    valorEstoque: 0,
+    estoqueRS: 0,
+    estoqueSC: 0,
+
+    consumo_1m: 0,
+    consumo_3m: 0,
+    consumo_6m: 0,
+    consumo_12m: 0,
+
+    vendas_1m: 0,
+    vendas_3m: 0,
+    vendas_6m: 0,
+    vendas_12m: 0,
+
+    precoMedio_3m: 0,
+    precoMedio_6m: 0,
+    precoMedio_12m: 0,
+
+    _valorVenda3m: 0,
+    _valorVenda6m: 0,
+    _valorVenda12m: 0,
+
+    _qtdVenda3m: 0,
+    _qtdVenda6m: 0,
+    _qtdVenda12m: 0,
+  };
+}
     return cor.itens[produto];
   }
 
@@ -480,6 +542,7 @@ rawData.vendas.forEach(r => {
   const c = getCor(fam, cor);
 
   const qty = r.qtd_faturada || 0;
+  const vlrUnit = r.vlr_un || 0;
 
   fam.vendas += qty;
   c.vendas += qty;
@@ -512,19 +575,28 @@ rawData.vendas.forEach(r => {
     fam.vendas_3m += qty;
     c.vendas_3m += qty;
     item.vendas_3m += qty;
-  }
+
+    item._valorVenda3m += qty * vlrUnit;
+    item._qtdVenda3m += qty;
+}
 
   if (w.m6) {
     fam.vendas_6m += qty;
     c.vendas_6m += qty;
     item.vendas_6m += qty;
-  }
+
+    item._valorVenda6m += qty * vlrUnit;
+    item._qtdVenda6m += qty;
+}
 
   if (w.m12) {
     fam.vendas_12m += qty;
     c.vendas_12m += qty;
     item.vendas_12m += qty;
-  }
+
+    item._valorVenda12m += qty * vlrUnit;
+    item._qtdVenda12m += qty;
+}
 });
   const listaFamilias = Object.values(families).map(fam => {
     fam.origem = fam.origens.size === 1 ? [...fam.origens][0] : 'Misto';
@@ -551,9 +623,25 @@ fam.planejamento = calculatePlanning({
   .filter(i =>
     i.estoque || i.compras || i.op || i.vendas || i.consumo
   )
-  .map(i => ({
-    ...i,
-    planejamento: calculatePlanning({
+.map(i => ({
+  ...i,
+
+  precoMedio_3m:
+    i._qtdVenda3m > 0
+      ? i._valorVenda3m / i._qtdVenda3m
+      : 0,
+
+  precoMedio_6m:
+    i._qtdVenda6m > 0
+      ? i._valorVenda6m / i._qtdVenda6m
+      : 0,
+
+  precoMedio_12m:
+    i._qtdVenda12m > 0
+      ? i._valorVenda12m / i._qtdVenda12m
+      : 0,
+
+  planejamento: calculatePlanning({
     ...i,
     vendas_3m: i.vendas_3m,
     consumo_3m: i.consumo_3m

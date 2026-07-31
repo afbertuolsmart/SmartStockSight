@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { fmtQty, fmtMoney } from '@/lib/dashboardData';
 import { Package, ShoppingCart, Factory, Boxes, TrendingUp, Activity } from 'lucide-react';
 
-export function SummaryCards({ summary }) {
+export function SummaryCards({ summary, onCardClick }) {
   const cards = [
     { label: 'Estoque Geral', value: summary.estoqueGeral, icon: Boxes, color: 'text-blue-600', bg: 'bg-blue-50', sub: 'Estoque + Compras + OP' },
     { label: 'Estoque Físico', value: summary.estoque, icon: Package, color: 'text-slate-600', bg: 'bg-slate-100', sub: fmtMoney(summary.valorEstoque) },
@@ -16,12 +16,40 @@ export function SummaryCards({ summary }) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
       {cards.map(c => (
-        <Card key={c.label} className="p-4">
-          <div className={`inline-flex p-2 rounded-lg ${c.bg} mb-2`}>
+        <Card
+  key={c.label}
+  onClick={() => onCardClick(c.label)}
+  className="
+    p-5
+    rounded-2xl
+    bg-gradient-to-b
+    from-white
+    to-slate-50
+    border
+    border-slate-100
+    shadow-[0_8px_24px_rgba(15,23,42,0.08)]
+    hover:shadow-[0_16px_40px_rgba(15,23,42,0.12)]
+    hover:-translate-y-1
+    transition-all
+    duration-300
+    cursor-pointer
+  "
+>
+>
+          <div
+  className={`
+    inline-flex
+    p-3
+    rounded-xl
+    ${c.bg}
+    shadow-sm
+    mb-3
+  `}
+>
             <c.icon className={`h-4 w-4 ${c.color}`} />
           </div>
           <p className="text-xs text-muted-foreground">{c.label}</p>
-          <p className="text-xl font-bold">{fmtQty(c.value)}</p>
+          <p className="text-2xl font-bold tracking-tight text-slate-900">{fmtQty(c.value)}</p>
           <p className="text-xs text-muted-foreground mt-1 truncate">{c.sub}</p>
         </Card>
       ))}

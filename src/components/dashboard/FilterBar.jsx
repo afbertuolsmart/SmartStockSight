@@ -3,11 +3,11 @@ import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 
 export function FilterBar({ sigFilter, setSigFilter, origemFilter, setOrigemFilter, search, setSearch }) {
-  const sigOptions = [
-    { value: '', label: 'Todas' },
-    { value: 'SMT', label: 'RS (SMT)' },
-    { value: 'SM3', label: 'SC (SM3)' },
-  ];
+const sigOptions = [
+  { value: '', label: 'Todas' },
+  { value: 'SMT', label: 'RS (SMT)' },
+  { value: 'SM3', label: 'SC (SM3)' },
+];
   const origemOptions = [
     { value: '', label: 'Todas' },
     { value: 'Importado', label: 'Importado' },
