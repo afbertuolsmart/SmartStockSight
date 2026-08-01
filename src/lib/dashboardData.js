@@ -1,4 +1,6 @@
 import { calculatePlanning } from "./planningEngine";
+let familiaDataCache = null;
+let estoqueCacheRef = null;
 
 export async function loadAllData() {
 const response = await fetch(
@@ -200,7 +202,10 @@ export function parseFamiliaCor(desc, familiaData) {
   }
 
   // 3. No dash — match against known families (longest first)
-  const matched = familiaData.familiaList.find(f => d.startsWith(f));
+  const lista =
+    familiaData.familiaMap.get(d.substring(0, 2)) || [];
+
+const matched = lista.find(f => d.startsWith(f));
   if (matched) {
     return { familia: matched, cor: cleanSpecs(d.substring(matched.length)) };
   }
@@ -334,6 +339,15 @@ export function calcCobertura(item) {
   }
   const qtdSugerida = Math.max(0, Math.ceil(consumoDiario * (lead + SAFETY_DAYS) - disponivel));
   return { consumoDiario, coberturaDias: cobertura, criticidade, quandoComprar, qtdSugerida, lead };
+}
+
+function getFamiliaData(estoque) {
+  if (estoqueCacheRef !== estoque) {
+    estoqueCacheRef = estoque;
+    familiaDataCache = buildFamiliaData(estoque);
+  }
+
+  return familiaDataCache;
 }
 
 export function aggregateData(rawData, sigFilter, origemFilter) {
