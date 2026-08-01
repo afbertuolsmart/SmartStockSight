@@ -14,7 +14,7 @@ export default function Dashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [sigFilter, setSigFilter] = useState('Todas');
+  const [sigFilter, setSigFilter] = useState('');
   const [origemFilter, setOrigemFilter] = useState('');
   const [search, setSearch] = useState('');
   const [selectedColor, setSelectedColor] = useState(null);
