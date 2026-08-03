@@ -27,7 +27,9 @@ const FILES = [
 
     "ESTOQUEBR.xlsx",
     "VENDASBR.xlsx",
-    "OPBR.xlsx"
+    "OPBR.xlsx",
+
+    "ESTOQUEBASES.xlsx"
 ];
 let ultimaAtualizacao = null;
 let proximaAtualizacao = null;
@@ -186,6 +188,10 @@ case "VENDASBR.xlsx":
 case "OPBR.xlsx":
     resultado.opBR = json;
     break;
+
+case "ESTOQUEBASES.xlsx":
+    resultado.estoqueBases = json;
+    break;
 }
 
                 console.log(`✓ ${arquivo} carregado (${json.length} registros)`);
@@ -246,7 +252,8 @@ app.get("/", (req, res) => {
 
     estoqueBR: getCache().estoqueBR?.length || 0,
     vendasBR: getCache().vendasBR?.length || 0,
-    opBR: getCache().opBR?.length || 0
+    opBR: getCache().opBR?.length || 0,
+    estoqueBases: getCache().estoqueBases?.length || 0,
 }
     });
 
@@ -281,7 +288,8 @@ app.get("/api/status", (req, res) => {
 
     estoqueBR: cache.estoqueBR?.length || 0,
     vendasBR: cache.vendasBR?.length || 0,
-    opBR: cache.opBR?.length || 0
+    opBR: cache.opBR?.length || 0,
+estoqueBases: cache.estoqueBases?.length || 0
 }
 
     });

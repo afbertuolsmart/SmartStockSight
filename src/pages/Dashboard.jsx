@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { loadAllData, aggregateData, getSummary } from '@/lib/dashboardData';
+import {
+  loadAllData,
+  aggregateData,
+  aggregateBases,
+  getSummary
+} from '@/lib/dashboardData';
 import { FilterBar } from '@/components/dashboard/FilterBar';
 import { SummaryCards } from '@/components/dashboard/SummaryCards';
 import { FamilyCard } from '@/components/dashboard/FamilyCard';
@@ -16,7 +21,7 @@ export default function Dashboard() {
   const [error, setError] = useState(null);
   const [sigFilter, setSigFilter] = useState('');
   const [origemFilter, setOrigemFilter] = useState('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState('')
   const [selectedColor, setSelectedColor] = useState(null);
   const [selectedKpi, setSelectedKpi] = useState(null);
 
@@ -46,6 +51,11 @@ useEffect(() => {
     if (!data) return [];
     return aggregateData(data, sigFilter, origemFilter);
   }, [data, sigFilter, origemFilter]);
+
+  const bases = useMemo(() => {
+  if (!data) return [];
+  return aggregateBases(data);
+}, [data]);
 
   const summary = useMemo(() => {
     if (!data) return null;
@@ -308,6 +318,16 @@ const selectedFam = selectedColor
 
     <GroupCard
         key={group.grupo}
+        group={group}
+        onSelectColor={handleSelectColor}
+    />
+
+))}
+
+{bases.map(group => (
+
+    <GroupCard
+        key={`bases-${group.grupo}`}
         group={group}
         onSelectColor={handleSelectColor}
     />

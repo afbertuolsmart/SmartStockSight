@@ -16,13 +16,15 @@ console.time("loadAllData");
   }
 
   const data = await response.json();
+  console.log(data.estoqueBases);
+console.log("Qtd Bases:", data.estoqueBases?.length);
   console.timeEnd("loadAllData");
   console.log(data.consumo[0]);
 
   return {
     estoque: [
-  ...(data.estoque || []),
-  ...(data.estoqueBR || [])
+    ...(data.estoque || []),
+    ...(data.estoqueBR || [])
 ].map(r => ({
   produto: r["Produto"],
   desc_completa: r["Desc.completa"],
@@ -32,6 +34,17 @@ console.time("loadAllData");
   subgrupo: r["Subgrupo"],
   sig_emp: r["Sig.emp"],
   colecao: r["Coleção"]
+})),
+
+estoqueBases: (data.estoqueBases || []).map(r => ({
+  produto: r["Produto"],
+  desc_completa: r["Desc.completa"],
+  familia: r["Familia"],
+  qtd_fisica: Number(r["Qtd.física"]) || 0,
+  vlr_tot_est: Number(r["Vlr.tot.est"]) || 0,
+  grupo: "13",
+  subgrupo: r["Subgrupo"],
+  sig_emp: "BASES"
 })),
 
     compras: (data.compras || []).map(r => ({
@@ -238,7 +251,7 @@ export function getOrigem(subgrupo) {
   return Number(subgrupo) === 40 ? 'Importado' : 'Nacional';
 }
 
-const CONSUMO_NOW = new Date('2026-07-23');
+const CONSUMO_NOW = new Date();
 const MONTH_LABELS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const CONSUMO_CUTOFFS = {
   m1: new Date(CONSUMO_NOW.getFullYear(), CONSUMO_NOW.getMonth() - 1, CONSUMO_NOW.getDate()),
@@ -764,3 +777,53 @@ console.log({
   };
 }
 
+export function aggregateBases(rawData) {
+
+  console.log("Qtd Bases:", rawData.estoqueBases.length);
+console.log(rawData.estoqueBases[0]);
+  const familias = {};
+
+  rawData.estoqueBases.forEach(r => {
+
+    const familia = (r.familia || "SEM FAMÍLIA").trim();
+
+    const cor = extractCor(r.desc_completa, familia);
+
+    if (!familias[familia]) {
+      familias[familia] = {
+        grupo: "BASES SMART",
+        familia,
+        estoque: 0,
+        valorEstoque: 0,
+        cores: {}
+      };
+    }
+
+    familias[familia].estoque += r.qtd_fisica || 0;
+    familias[familia].valorEstoque += r.vlr_tot_est || 0;
+
+    if (!familias[familia].cores[cor]) {
+      familias[familia].cores[cor] = {
+        cor,
+        estoque: 0,
+        valorEstoque: 0,
+        itens: []
+      };
+    }
+
+    familias[familia].cores[cor].estoque += r.qtd_fisica || 0;
+    familias[familia].cores[cor].valorEstoque += r.vlr_tot_est || 0;
+
+    familias[familia].cores[cor].itens.push(r);
+
+  });
+
+  return [{
+    grupo: "BASES SMART",
+    familias: Object.values(familias).map(f => ({
+      ...f,
+      cores: Object.values(f.cores)
+    }))
+  }];
+
+}
