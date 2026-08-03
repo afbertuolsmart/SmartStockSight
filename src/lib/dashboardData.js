@@ -3,7 +3,8 @@ let familiaDataCache = null;
 let estoqueCacheRef = null;
 
 export async function loadAllData() {
-const response = await fetch(
+console.time("loadAllData");
+  const response = await fetch(
   "https://smartstocksight-backend.onrender.com/api/dados",
   {
     cache: "no-store",
@@ -15,6 +16,7 @@ const response = await fetch(
   }
 
   const data = await response.json();
+  console.timeEnd("loadAllData");
   console.log(data.consumo[0]);
 
   return {
@@ -367,7 +369,8 @@ function getFamiliaData(estoque) {
 }
 
 export function aggregateData(rawData, sigFilter, origemFilter) {
-  const familiaData = buildFamiliaData(rawData.estoque);
+  console.time("aggregateData");
+  const familiaData = getFamiliaData(rawData.estoque);
   const families = {};
 
 function getFam(grupo, familia, origem) {
@@ -421,6 +424,7 @@ _qtdVenda12m: 0,
     }
 
     families[key].origens.add(origem);
+    console.timeEnd("aggregateData");
 
     return families[key];
 }
