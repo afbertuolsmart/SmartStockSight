@@ -58,6 +58,15 @@ estoqueBases: (data.estoqueBases || []).map(r => ({
       subgrupo: r["Subgrupo"]
     })),
 
+    comprasBases: (data.comprasBases || []).map(r => ({
+  produto: r["Produto"],
+  desc_completa: r["Desc.completa"],
+  familia: r["Familia"],
+  qtd_aberto: Number(r["Qtd.aberto"]) || 0,
+  vlr_un: Number(r["Vlr.un"]) || 0
+})),
+    
+
     consumo: (data.consumo || []).map(r => ({
       cod_prod: r["Cód.prod"],
       produto: r["Cód.prod"],
@@ -69,6 +78,14 @@ estoqueBases: (data.estoqueBases || []).map(r => ({
       orig_movto: r["Orig.movto"],
       descr_orig_movto: r["Descr.Orig.movto"]
     })),
+
+    consumoBases: (data.consumoBases || []).map(r => ({
+  produto: r["Cód.prod"],
+  desc_completa: r["Desc.completa"],
+  familia: r["Familia"],
+  qtd_movimentada: Number(r["Qtd.movimentada"]) || 0,
+  dt_movto: r["Dt.movto"]
+})),
 
     vendas: [
   ...(data.vendas || []).map(r => ({
@@ -779,51 +796,158 @@ console.log({
 
 export function aggregateBases(rawData) {
 
-  console.log("Qtd Bases:", rawData.estoqueBases.length);
-console.log(rawData.estoqueBases[0]);
   const familias = {};
 
   rawData.estoqueBases.forEach(r => {
 
     const familia = (r.familia || "SEM FAMÍLIA").trim();
-
     const cor = extractCor(r.desc_completa, familia);
 
     if (!familias[familia]) {
       familias[familia] = {
         grupo: "BASES SMART",
         familia,
+        origem: "BASES",
+
         estoque: 0,
+        compras: 0,
+        op: 0,
+        vendas: 0,
+        consumo: 0,
+
+        estoqueRS: 0,
+        estoqueSC: 0,
+
         valorEstoque: 0,
+        estoqueGeral: 0,
+
+        planejamento: {},
+
         cores: {}
       };
     }
 
-    familias[familia].estoque += r.qtd_fisica || 0;
-    familias[familia].valorEstoque += r.vlr_tot_est || 0;
+    const fam = familias[familia];
 
-    if (!familias[familia].cores[cor]) {
-      familias[familia].cores[cor] = {
+    fam.estoque += r.qtd_fisica || 0;
+    fam.valorEstoque += r.vlr_tot_est || 0;
+
+    if (!fam.cores[cor]) {
+      fam.cores[cor] = {
         cor,
+
         estoque: 0,
+        compras: 0,
+        op: 0,
+        vendas: 0,
+        consumo: 0,
+
+        estoqueRS: 0,
+        estoqueSC: 0,
+
         valorEstoque: 0,
+        estoqueGeral: 0,
+
+        planejamento: {},
+
         itens: []
       };
     }
 
-    familias[familia].cores[cor].estoque += r.qtd_fisica || 0;
-    familias[familia].cores[cor].valorEstoque += r.vlr_tot_est || 0;
+    const c = fam.cores[cor];
 
-    familias[familia].cores[cor].itens.push(r);
+    c.estoque += r.qtd_fisica || 0;
+    c.valorEstoque += r.vlr_tot_est || 0;
+
+    c.itens.push({
+      produto: r.produto,
+      desc: r.desc_completa,
+      estoque: r.qtd_fisica,
+      compras: 0,
+      op: 0,
+      vendas: 0,
+      consumo: 0,
+      valorEstoque: r.vlr_tot_est,
+      origem: "BASES"
+    });
+
+    rawData.comprasBases.forEach(r => {
+
+    const familia = (r.familia || "SEM FAMÍLIA").trim();
+    const cor = extractCor(r.desc_completa, familia);
+
+    const fam = familias[familia];
+    if (!fam) return;
+
+    const c = fam.cores[cor];
+    if (!c) return;
+
+    fam.compras += r.qtd_aberto || 0;
+    c.compras += r.qtd_aberto || 0;
+
+});
+
+rawData.consumoBases.forEach(r => {
+
+    const familia = (r.familia || "SEM FAMÍLIA").trim();
+    const cor = extractCor(r.desc_completa, familia);
+
+    const fam = familias[familia];
+    if (!fam) return;
+
+    const c = fam.cores[cor];
+    if (!c) return;
+
+    fam.consumo += r.qtd_movimentada || 0;
+    c.consumo += r.qtd_movimentada || 0;
+
+});
+
+  });
+
+  Object.values(familias).forEach(fam => {
+
+    fam.estoqueGeral =
+    fam.estoque +
+    fam.compras +
+    fam.op;
+
+    fam.planejamento = calculatePlanning({
+      origem: "Nacional",
+      estoque: fam.estoque,
+      compras: 0,
+      op: 0,
+      consumo_3m: 0,
+      vendas_3m: 0
+    });
+
+    fam.cores = Object.values(fam.cores).map(cor => {
+
+      cor.estoqueGeral =
+    cor.estoque +
+    cor.compras +
+    cor.op;
+
+      cor.planejamento = calculatePlanning({
+        origem: "Nacional",
+        estoque: cor.estoque,
+        compras: 0,
+        op: 0,
+        consumo_3m: 0,
+        vendas_3m: 0
+      });
+
+      return cor;
+
+    });
 
   });
 
   return [{
     grupo: "BASES SMART",
-    familias: Object.values(familias).map(f => ({
-      ...f,
-      cores: Object.values(f.cores)
-    }))
+    familias: Object.values(familias).sort(
+      (a, b) => b.estoque - a.estoque
+    )
   }];
 
 }
