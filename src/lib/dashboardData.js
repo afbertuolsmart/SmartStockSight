@@ -179,7 +179,23 @@ export function buildFamiliaData(estoque) {
     knownFamilias.add(familia);
   });
 
-  return { descLookup, familiaList: [...knownFamilias].sort((a, b) => b.length - a.length) };
+  const familiaMap = new Map();
+
+familiaList.forEach(f => {
+  const chave = f.substring(0, 2);
+
+  if (!familiaMap.has(chave)) {
+    familiaMap.set(chave, []);
+  }
+
+  familiaMap.get(chave).push(f);
+});
+
+return {
+  descLookup,
+  familiaList,
+  familiaMap
+};
 }
 
 export function parseFamiliaCor(desc, familiaData) {
