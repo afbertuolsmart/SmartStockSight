@@ -1196,8 +1196,11 @@ const { fam, c } = getFamilia(familia, descricao);
     }
 
 });
-
+console.log(rawData.consumoTransfer);
 rawData.consumoTransfer.forEach(r => {
+  if (r.desc_completa?.includes("DOTS FILM LASER")) {
+    console.log("ACHEI O CONSUMO", r);
+}
 
 const familia = (r.familia || "SEM FAMÍLIA").trim();
 const cor = extractCor(r.desc_completa, familia);
