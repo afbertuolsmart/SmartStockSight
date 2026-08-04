@@ -1148,13 +1148,12 @@ console.table(
     c: fam.cores[cor]
   };
 }
-  rawData.estoqueTransfer.forEach(r => {
+rawData.estoqueTransfer.forEach(r => {
 
-  console.log(rawData.consumoTransfer.slice(0,5));
-  const familia = (r.familia || "SEM FAMÍLIA").trim();
-  const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
+    const familia = (r.familia || "SEM FAMÍLIA").trim();
+    const descricao = (r.desc_completa || "").trim();
 
-  const { fam, c } = getFamilia(familia, cor);
+    const { fam, c } = getFamilia(familia, descricao);
 
   fam.estoque += r.qtd_fisica || 0;
   fam.valorEstoque += r.vlr_tot_est || 0;
@@ -1178,10 +1177,10 @@ console.table(
 
 rawData.comprasTransfer.forEach(r => {
 
-    const familia = (r.familia || "SEM FAMÍLIA").trim();
-    const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
+const familia = (r.familia || "SEM FAMÍLIA").trim();
+const descricao = (r.desc_completa || "").trim();
 
-    const { fam, c } = getFamilia(familia, cor);
+const { fam, c } = getFamilia(familia, descricao);
 
     const qtd = Number(r.qtd_aberto) || 0;
 
@@ -1200,10 +1199,10 @@ rawData.comprasTransfer.forEach(r => {
 
 rawData.consumoTransfer.forEach(r => {
 
-    const familia = (r.familia || "SEM FAMÍLIA").trim();
-    const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
+const familia = (r.familia || "SEM FAMÍLIA").trim();
+const cor = extractCor(r.desc_completa, familia);
 
-    const { fam, c } = getFamilia(familia, cor);
+const { fam, c } = getFamilia(familia, cor);
 
     const qtd = Number(r.qtd_movimentada) || 0;
     
