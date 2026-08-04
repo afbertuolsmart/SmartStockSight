@@ -9,6 +9,12 @@ import { PlanningCard } from "../PlanningCard";
 
 
 export function FamilyCard({ family, onSelectColor, forceExpanded, selectedCorName }) {
+
+  console.log(
+  family.familia,
+  family.grupo,
+  family.consumo
+);
   const [expanded, setExpanded] = useState(false);
   const isExpanded = forceExpanded || expanded;
 
@@ -59,7 +65,9 @@ export function FamilyCard({ family, onSelectColor, forceExpanded, selectedCorNa
           </div>
           <div className="bg-orange-50 rounded-lg p-2">
             <p className="text-xs text-orange-600">Consumo (12m)</p>
-            <p className="font-semibold text-orange-700">{fmtQty(family.consumo)}</p>
+            <p className="font-semibold text-orange-700">
+  {family.consumo}
+</p>
           </div>
         </div>
         <PlanningCard

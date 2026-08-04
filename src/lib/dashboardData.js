@@ -16,6 +16,7 @@ console.time("loadAllData");
   }
 
   const data = await response.json();
+  console.log(Object.keys(data));
   console.log(data.estoqueBases);
 console.log("Qtd Bases:", data.estoqueBases?.length);
   console.timeEnd("loadAllData");
@@ -80,6 +81,34 @@ estoqueBases: (data.estoqueBases || []).map(r => ({
     })),
 
     consumoBases: (data.consumoBases || []).map(r => ({
+
+  produto: r["Cód.prod"],
+  desc_completa: r["Desc.completa"],
+  familia: r["Familia"],
+  qtd_movimentada: Number(r["Qtd.movimentada"]) || 0,
+  dt_movto: r["Dt.movto"]
+})),
+
+estoqueTransfer: (data.estoqueTransfer || []).map(r => ({
+  produto: r["Produto"],
+  desc_completa: r["Desc.completa"],
+  familia: r["Familia"],
+  qtd_fisica: Number(r["Qtd.física"]) || 0,
+  vlr_tot_est: Number(r["Vlr.tot.est"]) || 0,
+  grupo: "13",
+  subgrupo: r["Subgrupo"],
+  sig_emp: "TRANSFER"
+})),
+
+comprasTransfer: (data.comprasTransfer || []).map(r => ({
+  produto: r["Produto"],
+  desc_completa: r["Desc.completa"],
+  familia: r["Familia"],
+  qtd_aberto: Number(r["Qtd.aberto"]) || 0,
+  vlr_un: Number(r["Vlr.un"]) || 0
+})),
+
+consumoTransfer: (data.consumoTransfer || []).map(r => ({
   produto: r["Cód.prod"],
   desc_completa: r["Desc.completa"],
   familia: r["Familia"],
@@ -292,6 +321,16 @@ export function consumoWindows(dt_movto) {
 const WINDOW_MONTHS = { consumo_1m: 1, consumo_3m: 3, consumo_6m: 6, consumo_12m: 12 };
 const pad2 = n => String(n).padStart(2, '0');
 
+  function excelDateToString(excelDate) {
+  if (!excelDate) return "";
+
+  if (typeof excelDate === "string") return excelDate;
+
+  const date = new Date((excelDate - 25569) * 86400 * 1000);
+
+  return date.toISOString().split("T")[0];
+}
+
 export function buildWindowTrend(consumoByDay, vendasByDay, windowKey) {
   const months = WINDOW_MONTHS[windowKey] || 12;
   const cutoff = CONSUMO_CUTOFFS['m' + months];
@@ -454,19 +493,10 @@ _qtdVenda12m: 0,
     }
 
     families[key].origens.add(origem);
-    console.timeEnd("aggregateData");
 
     return families[key];
 }
-  function excelDateToString(excelDate) {
-  if (!excelDate) return "";
 
-  if (typeof excelDate === "string") return excelDate;
-
-  const date = new Date((excelDate - 25569) * 86400 * 1000);
-
-  return date.toISOString().split("T")[0];
-}
 
   function getCor(fam, cor) {
     if (!fam.cores[cor]) {
@@ -676,12 +706,12 @@ rawData.vendas.forEach(r => {
   vendas_3m: cor.vendas_3m
 });
 fam.planejamento = calculatePlanning({
-  origem: fam.origem,
+  origem: "Importado",
   estoque: fam.estoque,
   compras: fam.compras,
-  op: fam.op,
+  op: 0,
   consumo_3m: fam.consumo_3m,
-  vendas_3m: fam.vendas_3m
+  vendas_3m: 0
 });
       cor.itens = Object.values(cor.itens)
   .filter(i =>
@@ -798,92 +828,128 @@ export function aggregateBases(rawData) {
 
   const familias = {};
 
+  function getFamilia(familia, cor) {
+
+  if (!familias[familia]) {
+    familias[familia] = {
+  grupo: "BASES SMART",
+  familia,
+  origem: "BASES",
+
+  estoque: 0,
+  compras: 0,
+  op: 0,
+  vendas: 0,
+  consumo: 0,
+  consumo_1m: 0,
+consumo_3m: 0,
+consumo_6m: 0,
+consumo_12m: 0,
+
+  estoqueRS: 0,
+  estoqueSC: 0,
+
+  valorEstoque: 0,
+  estoqueGeral: 0,
+
+  planejamento: {},
+
+  consumoByDay: {},
+  vendasByDay: {},
+
+  cores: {}
+};
+  }
+
+  const fam = familias[familia];
+
+  if (!fam.cores[cor]) {
+    fam.cores[cor] = {
+  cor,
+
+  estoque: 0,
+  compras: 0,
+  op: 0,
+  vendas: 0,
+  consumo: 0,
+  consumo_1m: 0,
+consumo_3m: 0,
+consumo_6m: 0,
+consumo_12m: 0,
+
+  estoqueRS: 0,
+  estoqueSC: 0,
+
+  valorEstoque: 0,
+  estoqueGeral: 0,
+
+  planejamento: {},
+
+  consumoByDay: {},
+  vendasByDay: {},
+
+  itens: []
+};
+  }
+
+  return {
+    fam,
+    c: fam.cores[cor]
+  };
+}
+
+  console.log(rawData.estoqueBases[0]);
+  console.log(rawData.comprasBases[0]);
+  console.log(rawData.consumoBases[0]);
+  console.log("CONSUMO BASE:", rawData.consumoBases[0]);
+
   rawData.estoqueBases.forEach(r => {
 
-    const familia = (r.familia || "SEM FAMÍLIA").trim();
-    const cor = extractCor(r.desc_completa, familia);
+  console.log(rawData.consumoBases.slice(0,5));
+  const familia = (r.familia || "SEM FAMÍLIA").trim();
+  const cor = extractCor(r.desc_completa, familia);
 
-    if (!familias[familia]) {
-      familias[familia] = {
-        grupo: "BASES SMART",
-        familia,
-        origem: "BASES",
+  const { fam, c } = getFamilia(familia, cor);
 
-        estoque: 0,
-        compras: 0,
-        op: 0,
-        vendas: 0,
-        consumo: 0,
+  fam.estoque += r.qtd_fisica || 0;
+  fam.valorEstoque += r.vlr_tot_est || 0;
 
-        estoqueRS: 0,
-        estoqueSC: 0,
+  c.estoque += r.qtd_fisica || 0;
+  c.valorEstoque += r.vlr_tot_est || 0;
 
-        valorEstoque: 0,
-        estoqueGeral: 0,
+  c.itens.push({
+    produto: r.produto,
+    desc: r.desc_completa,
+    estoque: r.qtd_fisica || 0,
+    compras: 0,
+    op: 0,
+    vendas: 0,
+    consumo: 0,
+    valorEstoque: r.vlr_tot_est || 0,
+    origem: "BASES"
+  });
 
-        planejamento: {},
+}); 
 
-        cores: {}
-      };
-    }
-
-    const fam = familias[familia];
-
-    fam.estoque += r.qtd_fisica || 0;
-    fam.valorEstoque += r.vlr_tot_est || 0;
-
-    if (!fam.cores[cor]) {
-      fam.cores[cor] = {
-        cor,
-
-        estoque: 0,
-        compras: 0,
-        op: 0,
-        vendas: 0,
-        consumo: 0,
-
-        estoqueRS: 0,
-        estoqueSC: 0,
-
-        valorEstoque: 0,
-        estoqueGeral: 0,
-
-        planejamento: {},
-
-        itens: []
-      };
-    }
-
-    const c = fam.cores[cor];
-
-    c.estoque += r.qtd_fisica || 0;
-    c.valorEstoque += r.vlr_tot_est || 0;
-
-    c.itens.push({
-      produto: r.produto,
-      desc: r.desc_completa,
-      estoque: r.qtd_fisica,
-      compras: 0,
-      op: 0,
-      vendas: 0,
-      consumo: 0,
-      valorEstoque: r.vlr_tot_est,
-      origem: "BASES"
-    });
-
-    rawData.comprasBases.forEach(r => {
+rawData.comprasBases.forEach(r => {
 
     const familia = (r.familia || "SEM FAMÍLIA").trim();
     const cor = extractCor(r.desc_completa, familia);
 
-    const fam = familias[familia];
-    if (!fam) return;
+    const { fam, c } = getFamilia(familia, cor);
 
-    const c = fam.cores[cor];
-    if (!c) return;
+    const qtd = Number(r.qtd_aberto) || 0;
 
-    fam.compras += r.qtd_aberto || 0;
-    c.compras += r.qtd_aberto || 0;
+    fam.compras += qtd;
+    c.compras += qtd;
+
+    const item = c.itens.find(
+    i => normalizeDesc(i.desc) === normalizeDesc(r.desc_completa)
+);
+
+    if (item) {
+        item.compras += qtd;
+    }
 
 });
 
@@ -892,18 +958,60 @@ rawData.consumoBases.forEach(r => {
     const familia = (r.familia || "SEM FAMÍLIA").trim();
     const cor = extractCor(r.desc_completa, familia);
 
-    const fam = familias[familia];
-    if (!fam) return;
+    const { fam, c } = getFamilia(familia, cor);
 
-    const c = fam.cores[cor];
-    if (!c) return;
+    const qtd = Number(r.qtd_movimentada) || 0;
+    
+    const dia = excelDateToString(r.dt_movto);
 
-    fam.consumo += r.qtd_movimentada || 0;
-    c.consumo += r.qtd_movimentada || 0;
+fam.consumoByDay[dia] = (fam.consumoByDay[dia] || 0) + qtd;
+c.consumoByDay[dia] = (c.consumoByDay[dia] || 0) + qtd;
+
+    fam.consumo += qtd;
+    c.consumo += qtd;
+
+    const w = consumoWindows(dia);
+
+if (w.m1) c.consumo_1m = (c.consumo_1m || 0) + qtd;
+if (w.m3) c.consumo_3m = (c.consumo_3m || 0) + qtd;
+if (w.m6) c.consumo_6m = (c.consumo_6m || 0) + qtd;
+if (w.m12) c.consumo_12m = (c.consumo_12m || 0) + qtd;
+
+if (w.m1) fam.consumo_1m = (fam.consumo_1m || 0) + qtd;
+if (w.m3) fam.consumo_3m = (fam.consumo_3m || 0) + qtd;
+if (w.m6) fam.consumo_6m = (fam.consumo_6m || 0) + qtd;
+if (w.m12) fam.consumo_12m = (fam.consumo_12m || 0) + qtd;
+
+    let item = c.itens.find(i => i.produto === r.produto);
+
+if (!item) {
+    item = {
+        produto: r.produto,
+        desc: r.desc_completa,
+        estoque: 0,
+        compras: 0,
+        op: 0,
+        vendas: 0,
+        consumo: 0,
+        valorEstoque: 0,
+        origem: "BASES"
+    };
+
+    c.itens.push(item);
+}
+
+item.consumo += qtd;
 
 });
 
-  });
+console.table(
+  Object.values(familias).map(f => ({
+    familia: f.familia,
+    estoque: f.estoque,
+    compras: f.compras,
+    consumo: f.consumo
+  }))
+);
 
   Object.values(familias).forEach(fam => {
 
@@ -913,13 +1021,13 @@ rawData.consumoBases.forEach(r => {
     fam.op;
 
     fam.planejamento = calculatePlanning({
-      origem: "Nacional",
-      estoque: fam.estoque,
-      compras: 0,
-      op: 0,
-      consumo_3m: 0,
-      vendas_3m: 0
-    });
+  origem: "Importado",
+  estoque: fam.estoque,
+  compras: fam.compras,
+  op: 0,
+  consumo_3m: fam.consumo_3m,
+  vendas_3m: 0
+});
 
     fam.cores = Object.values(fam.cores).map(cor => {
 
@@ -929,13 +1037,13 @@ rawData.consumoBases.forEach(r => {
     cor.op;
 
       cor.planejamento = calculatePlanning({
-        origem: "Nacional",
-        estoque: cor.estoque,
-        compras: 0,
-        op: 0,
-        consumo_3m: 0,
-        vendas_3m: 0
-      });
+  origem: "Importado",
+  estoque: cor.estoque,
+  compras: cor.compras,
+  op: 0,
+  consumo_3m: cor.consumo_3m,
+  vendas_3m: 0
+});
 
       return cor;
 
@@ -944,10 +1052,257 @@ rawData.consumoBases.forEach(r => {
   });
 
   return [{
-    grupo: "BASES SMART",
-    familias: Object.values(familias).sort(
-      (a, b) => b.estoque - a.estoque
-    )
-  }];
+  grupo: "BASES",
+  familias: Object.values(familias).sort(
+    (a, b) => b.estoque - a.estoque
+  )
+}];
+
+}
+
+export function aggregateTransfer(rawData) {
+  console.log("aggregateTransfer executou");
+
+console.log("===== TRANSFER =====");
+console.log("estoque:", rawData.estoqueTransfer?.length);
+console.log("compras:", rawData.comprasTransfer?.length);
+console.log("consumo:", rawData.consumoTransfer?.length);
+
+   const familias = {};
+
+  function getFamilia(familia, cor) {
+
+  if (!familias[familia]) {
+    familias[familia] = {
+  grupo: "TRANSFER SMART",
+  familia,
+  origem: "TRANSFER",
+
+  estoque: 0,
+  compras: 0,
+  op: 0,
+  vendas: 0,
+  consumo: 0,
+  consumo_1m: 0,
+consumo_3m: 0,
+consumo_6m: 0,
+consumo_12m: 0,
+
+  estoqueRS: 0,
+  estoqueSC: 0,
+
+  valorEstoque: 0,
+  estoqueGeral: 0,
+
+  planejamento: {},
+
+  consumoByDay: {},
+  vendasByDay: {},
+
+  cores: {}
+};
+  }
+
+  const fam = familias[familia];
+
+  if (!fam.cores[cor]) {
+    fam.cores[cor] = {
+  cor,
+
+  estoque: 0,
+  compras: 0,
+  op: 0,
+  vendas: 0,
+  consumo: 0,
+  consumo_1m: 0,
+consumo_3m: 0,
+consumo_6m: 0,
+consumo_12m: 0,
+
+  estoqueRS: 0,
+  estoqueSC: 0,
+
+  valorEstoque: 0,
+  estoqueGeral: 0,
+
+  planejamento: {},
+
+  consumoByDay: {},
+  vendasByDay: {},
+
+  itens: []
+};
+  }
+  console.log("Famílias criadas:", Object.keys(familias));
+console.table(
+  Object.values(familias).map(f => ({
+    familia: f.familia,
+    estoque: f.estoque,
+    compras: f.compras,
+    consumo: f.consumo
+  }))
+);
+
+  return {
+    fam,
+    c: fam.cores[cor]
+  };
+}
+  rawData.estoqueTransfer.forEach(r => {
+
+  console.log(rawData.consumoTransfer.slice(0,5));
+  const familia = (r.familia || "SEM FAMÍLIA").trim();
+  const cor = extractCor(r.desc_completa, familia);
+
+  const { fam, c } = getFamilia(familia, cor);
+
+  fam.estoque += r.qtd_fisica || 0;
+  fam.valorEstoque += r.vlr_tot_est || 0;
+
+  c.estoque += r.qtd_fisica || 0;
+  c.valorEstoque += r.vlr_tot_est || 0;
+
+  c.itens.push({
+    produto: r.produto,
+    desc: r.desc_completa,
+    estoque: r.qtd_fisica || 0,
+    compras: 0,
+    op: 0,
+    vendas: 0,
+    consumo: 0,
+    valorEstoque: r.vlr_tot_est || 0,
+    origem: "TRANSFER"
+  });
+
+}); 
+
+rawData.comprasTransfer.forEach(r => {
+
+    const familia = (r.familia || "SEM FAMÍLIA").trim();
+    const cor = extractCor(r.desc_completa, familia);
+
+    const { fam, c } = getFamilia(familia, cor);
+
+    const qtd = Number(r.qtd_aberto) || 0;
+
+    fam.compras += qtd;
+    c.compras += qtd;
+
+    const item = c.itens.find(
+    i => normalizeDesc(i.desc) === normalizeDesc(r.desc_completa)
+);
+
+    if (item) {
+        item.compras += qtd;
+    }
+
+});
+
+rawData.consumoTransfer.forEach(r => {
+
+    const familia = (r.familia || "SEM FAMÍLIA").trim();
+    const cor = extractCor(r.desc_completa, familia);
+
+    const { fam, c } = getFamilia(familia, cor);
+
+    const qtd = Number(r.qtd_movimentada) || 0;
+    
+    const dia = excelDateToString(r.dt_movto);
+
+fam.consumoByDay[dia] = (fam.consumoByDay[dia] || 0) + qtd;
+c.consumoByDay[dia] = (c.consumoByDay[dia] || 0) + qtd;
+
+    fam.consumo += qtd;
+    c.consumo += qtd;
+
+    const w = consumoWindows(dia);
+
+if (w.m1) c.consumo_1m = (c.consumo_1m || 0) + qtd;
+if (w.m3) c.consumo_3m = (c.consumo_3m || 0) + qtd;
+if (w.m6) c.consumo_6m = (c.consumo_6m || 0) + qtd;
+if (w.m12) c.consumo_12m = (c.consumo_12m || 0) + qtd;
+
+if (w.m1) fam.consumo_1m = (fam.consumo_1m || 0) + qtd;
+if (w.m3) fam.consumo_3m = (fam.consumo_3m || 0) + qtd;
+if (w.m6) fam.consumo_6m = (fam.consumo_6m || 0) + qtd;
+if (w.m12) fam.consumo_12m = (fam.consumo_12m || 0) + qtd;
+
+    let item = c.itens.find(i => i.produto === r.produto);
+
+if (!item) {
+    item = {
+        produto: r.produto,
+        desc: r.desc_completa,
+        estoque: 0,
+        compras: 0,
+        op: 0,
+        vendas: 0,
+        consumo: 0,
+        valorEstoque: 0,
+        origem: "TRANSFER"
+    };
+
+    c.itens.push(item);
+}
+
+item.consumo += qtd;
+
+});
+
+console.table(
+  Object.values(familias).map(f => ({
+    familia: f.familia,
+    estoque: f.estoque,
+    compras: f.compras,
+    consumo: f.consumo
+  }))
+);
+
+  Object.values(familias).forEach(fam => {
+
+    fam.estoqueGeral =
+    fam.estoque +
+    fam.compras +
+    fam.op;
+
+    fam.planejamento = calculatePlanning({
+  origem: "Importado",
+  estoque: fam.estoque,
+  compras: fam.compras,
+  op: 0,
+  consumo_3m: fam.consumo_3m,
+  vendas_3m: 0
+});
+
+    fam.cores = Object.values(fam.cores).map(cor => {
+
+      cor.estoqueGeral =
+    cor.estoque +
+    cor.compras +
+    cor.op;
+
+      cor.planejamento = calculatePlanning({
+  origem: "Importado",
+  estoque: cor.estoque,
+  compras: cor.compras,
+  op: 0,
+  consumo_3m: cor.consumo_3m,
+  vendas_3m: 0
+});
+
+      return cor;
+
+    });
+
+  });
+
+  
+
+  return [{
+  grupo: "TRANSFER SMART",
+  familias: Object.values(familias).sort(
+    (a, b) => b.estoque - a.estoque
+  )
+}];
 
 }

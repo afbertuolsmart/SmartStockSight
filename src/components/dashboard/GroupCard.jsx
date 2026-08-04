@@ -44,21 +44,51 @@ export function GroupCard({
 
             {open && (
 
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
+  group.grupo === "BASES SMART" ? (
 
-                    {group.familias.map(fam => (
+    <Card className="m-4 border-blue-200">
 
-                        <FamilyCard
-                            key={fam.familia}
-                            family={fam}
-                            onSelectColor={onSelectColor}
-                        />
+      <div className="flex items-center gap-3 p-4 border-b bg-slate-50">
+        <Folder className="text-blue-600" />
+        <div>
+          <h3 className="font-semibold text-lg">SMART</h3>
+          <p className="text-sm text-slate-500">
+            {group.familias.length} famílias de bases
+          </p>
+        </div>
+      </div>
 
-                    ))}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
 
-                </div>
+        {group.familias.map(fam => (
+          <FamilyCard
+            key={fam.familia}
+            family={fam}
+            onSelectColor={onSelectColor}
+          />
+        ))}
 
-            )}
+      </div>
+
+    </Card>
+
+  ) : (
+
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
+
+      {group.familias.map(fam => (
+        <FamilyCard
+          key={fam.familia}
+          family={fam}
+          onSelectColor={onSelectColor}
+        />
+      ))}
+
+    </div>
+
+  )
+
+)}
 
         </Card>
     );

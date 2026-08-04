@@ -3,6 +3,7 @@ import {
   loadAllData,
   aggregateData,
   aggregateBases,
+  aggregateTransfer,
   getSummary
 } from '@/lib/dashboardData';
 import { FilterBar } from '@/components/dashboard/FilterBar';
@@ -14,6 +15,8 @@ import SystemStatus from "@/components/system/SystemStatus";
 import { GroupCard } from "@/components/dashboard/GroupCard";
 import logo from "../assets/smart-group.png";
 import KpiDetail from "@/components/dashboard/KpiDetail";
+import { Card } from "@/components/ui/card";
+import { Folder } from "lucide-react";
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -57,6 +60,11 @@ useEffect(() => {
   return aggregateBases(data);
 }, [data]);
 
+const transfer = useMemo(() => {
+  if (!data) return [];
+  return aggregateTransfer(data);
+}, [data]);
+
   const summary = useMemo(() => {
     if (!data) return null;
     return getSummary(data, sigFilter, origemFilter);
@@ -82,13 +90,18 @@ const filtered = useMemo(() => {
     setSelectedColor({ familia, origem, cor });
   };
 
+const allFamilies = [
+  ...families.flatMap(g => g.familias),
+  ...bases.flatMap(g => g.familias),
+  ...transfer.flatMap(g => g.familias),
+];
+
 const selectedFam = selectedColor
-  ? families
-      .flatMap(g => g.familias)
-      .find(f =>
+  ? allFamilies.find(
+      f =>
         f.familia === selectedColor.familia &&
         f.origem === selectedColor.origem
-      )
+    )
   : null;
   const selectedCor = selectedFam
     ? selectedFam.cores.find(c => c.cor === selectedColor.cor)
@@ -324,15 +337,38 @@ const selectedFam = selectedColor
 
 ))}
 
-{bases.map(group => (
+<Card className="mb-8">
 
-    <GroupCard
+  <div className="flex items-center gap-3 p-5 border-b bg-slate-50">
+    <Folder className="text-blue-600" />
+    <div>
+      <h2 className="text-xl font-semibold">SMART</h2>
+    </div>
+  </div>
+
+  <div className="p-4 space-y-6">
+
+    {/* BASES */}
+    {bases.map(group => (
+      <GroupCard
         key={`bases-${group.grupo}`}
         group={group}
         onSelectColor={handleSelectColor}
-    />
+      />
+    ))}
 
+    {/* TRANSFER SMART */}
+    {transfer.map(group => (
+  <GroupCard
+    key={`transfer-${group.grupo}`}
+    group={group}
+    onSelectColor={handleSelectColor}
+  />
 ))}
+
+  </div>
+
+</Card>
 
             {filtered.length === 0 && (
               <div className="text-center py-12 text-muted-foreground">

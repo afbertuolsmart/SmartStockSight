@@ -6,6 +6,8 @@ import { fmtQty, buildWindowTrend } from "@/lib/dashboardData";
 
 import { ConsumoVendasChart } from "@/components/dashboard/ConsumoVendasChart";
 import { PlanningCard } from "@/components/PlanningCard";
+import { calculatePlanning } from "@/lib/planningEngine";
+
 
 const WINDOWS = [
   { key: "consumo_1m", label: "Último mês" },
@@ -43,6 +45,23 @@ export default function ColorAnalysisPanel({
 
   const windowLabel =
     WINDOWS.find(w => w.key === windowKey)?.label || "";
+
+    const meses = {
+  consumo_1m: 1,
+  consumo_3m: 3,
+  consumo_6m: 6,
+  consumo_12m: 12
+}[windowKey];
+
+const planejamentoAtual = calculatePlanning({
+  origem: "Importado",
+  estoque: cor.estoque,
+  compras: cor.compras,
+  op: cor.op,
+  consumo_3m: consumo,
+  vendas_3m: vendas,
+  meses
+});
 
   return (
 
@@ -200,8 +219,8 @@ export default function ColorAnalysisPanel({
        <div className="mt-40">
 
   <PlanningCard
-    planejamento={cor.planejamento}
-  />
+  planejamento={planejamentoAtual}
+/>
 
 </div>
 

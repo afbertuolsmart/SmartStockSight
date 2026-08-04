@@ -14,7 +14,7 @@ export function calculatePlanning(item) {
         vendas3Meses;
 
     const demandaMensal =
-        demanda3Meses / 3;
+  demanda3Meses / (item.meses || 3);
 
     const estoque =
         Number(item.estoque || 0);

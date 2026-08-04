@@ -31,7 +31,11 @@ const FILES = [
 
     "ESTOQUEBASES.xlsx",
     "COMPRASBASES.xlsx",
-    "CONSUMOBASES.xlsx"
+    "CONSUMOBASES.xlsx",
+
+    "ESTOQUETRANSFER.xlsx",
+    "COMPRASTRANSFER.xlsx",
+    "CONSUMOTRANSFER.xlsx"
 ];
 let ultimaAtualizacao = null;
 let proximaAtualizacao = null;
@@ -202,6 +206,18 @@ case "ESTOQUEBASES.xlsx":
     case "CONSUMOBASES.xlsx":
         resultado.consumoBases = json;
         break;
+
+        case "ESTOQUETRANSFER.xlsx":
+    resultado.estoqueTransfer = json;
+    break;
+
+case "COMPRASTRANSFER.xlsx":
+    resultado.comprasTransfer = json;
+    break;
+
+case "CONSUMOTRANSFER.xlsx":
+    resultado.consumoTransfer = json;
+    break;
 }
 
 
@@ -266,7 +282,11 @@ app.get("/", (req, res) => {
     opBR: getCache().opBR?.length || 0,
     estoqueBases: getCache().estoqueBases?.length || 0,
     comprasBases: getCache().comprasBases?.length || 0,
-    consumoBases: getCache().consumoBases?.length || 0,   
+    consumoBases: getCache().consumoBases?.length || 0, 
+    
+estoqueTransfer: getCache().estoqueTransfer?.length || 0,
+comprasTransfer: getCache().comprasTransfer?.length || 0,
+consumoTransfer: getCache().consumoTransfer?.length || 0,
 }
     });
 
@@ -277,36 +297,36 @@ app.get("/api/dados", (req, res) => {
     res.json(getCache());
 
 });
+
 app.get("/api/status", (req, res) => {
 
     const cache = getCache();
 
     res.json({
-
         status: "online",
-
         ultimaAtualizacao,
-
         proximaAtualizacao,
-
         tempoAtualizacao,
 
         arquivos: {
+            estoque: cache.estoque?.length || 0,
+            compras: cache.compras?.length || 0,
+            consumo: cache.consumo?.length || 0,
+            vendas: cache.vendas?.length || 0,
+            op: cache.op?.length || 0,
 
-    estoque: cache.estoque?.length || 0,
-    compras: cache.compras?.length || 0,
-    consumo: cache.consumo?.length || 0,
-    vendas: cache.vendas?.length || 0,
-    op: cache.op?.length || 0,
+            estoqueBR: cache.estoqueBR?.length || 0,
+            vendasBR: cache.vendasBR?.length || 0,
+            opBR: cache.opBR?.length || 0,
 
-    estoqueBR: cache.estoqueBR?.length || 0,
-    vendasBR: cache.vendasBR?.length || 0,
-    opBR: cache.opBR?.length || 0,
-    estoqueBases: getCache().estoqueBases?.length || 0,
-    comprasBases: getCache().comprasBases?.length || 0,
-    consumoBases: getCache().consumoBases?.length || 0,
-}
+            estoqueBases: cache.estoqueBases?.length || 0,
+            comprasBases: cache.comprasBases?.length || 0,
+            consumoBases: cache.consumoBases?.length || 0,
 
+            estoqueTransfer: cache.estoqueTransfer?.length || 0,
+            comprasTransfer: cache.comprasTransfer?.length || 0,
+            consumoTransfer: cache.consumoTransfer?.length || 0
+        }
     });
 
 });
