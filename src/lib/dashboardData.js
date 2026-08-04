@@ -907,7 +907,7 @@ consumo_12m: 0,
 
   console.log(rawData.consumoBases.slice(0,5));
   const familia = (r.familia || "SEM FAMÍLIA").trim();
-  const cor = extractCor(r.desc_completa, familia);
+  const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
 
   const { fam, c } = getFamilia(familia, cor);
 
@@ -934,7 +934,7 @@ consumo_12m: 0,
 rawData.comprasBases.forEach(r => {
 
     const familia = (r.familia || "SEM FAMÍLIA").trim();
-    const cor = extractCor(r.desc_completa, familia);
+   const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
 
     const { fam, c } = getFamilia(familia, cor);
 
@@ -956,7 +956,7 @@ rawData.comprasBases.forEach(r => {
 rawData.consumoBases.forEach(r => {
 
     const familia = (r.familia || "SEM FAMÍLIA").trim();
-    const cor = extractCor(r.desc_completa, familia);
+    const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
 
     const { fam, c } = getFamilia(familia, cor);
 
@@ -1152,7 +1152,7 @@ console.table(
 
   console.log(rawData.consumoTransfer.slice(0,5));
   const familia = (r.familia || "SEM FAMÍLIA").trim();
-  const cor = extractCor(r.desc_completa, familia);
+  const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
 
   const { fam, c } = getFamilia(familia, cor);
 
@@ -1179,7 +1179,7 @@ console.table(
 rawData.comprasTransfer.forEach(r => {
 
     const familia = (r.familia || "SEM FAMÍLIA").trim();
-    const cor = extractCor(r.desc_completa, familia);
+    const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
 
     const { fam, c } = getFamilia(familia, cor);
 
@@ -1201,7 +1201,7 @@ rawData.comprasTransfer.forEach(r => {
 rawData.consumoTransfer.forEach(r => {
 
     const familia = (r.familia || "SEM FAMÍLIA").trim();
-    const cor = extractCor(r.desc_completa, familia);
+    const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
 
     const { fam, c } = getFamilia(familia, cor);
 
