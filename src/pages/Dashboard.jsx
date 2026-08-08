@@ -86,6 +86,9 @@ const filtered = useMemo(() => {
 
 }, [families, search]);
 
+  const [selectedFamily, setSelectedFamily] = useState(null);
+  console.log("selectedFamily:", selectedFamily);
+
   const handleSelectColor = (familia, origem, cor) => {
     setSelectedColor({ familia, origem, cor });
   };
@@ -96,16 +99,15 @@ const allFamilies = [
   ...transfer.flatMap(g => g.familias),
 ];
 
-const selectedFam = selectedColor
+const selectedFam = selectedFamily
   ? allFamilies.find(
       f =>
-        f.familia === selectedColor.familia &&
-        f.origem === selectedColor.origem
+        f.familia === selectedFamily.familia &&
+        f.origem === selectedFamily.origem
     )
   : null;
-  const selectedCor = selectedFam
-    ? selectedFam.cores.find(c => c.cor === selectedColor.cor)
-    : null;
+  const selectedCor =
+  selectedFam?.cores.find(c => c.cor === selectedColor?.cor) ?? null;
 
   if (loading) {
     return (
@@ -152,6 +154,10 @@ const selectedFam = selectedColor
 
         <div className="col-span-4 space-y-4">
 
+          <h1 className="text-4xl text-red-600 font-bold">
+    TESTE DASHBOARD
+</h1>
+
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-lg font-semibold">
               Famílias
@@ -162,21 +168,41 @@ const selectedFam = selectedColor
             </span>
           </div>
 
-          {filtered.map(fam => (
+          {filtered
+  .filter(fam => {
+    if (!selectedFam) return true;
 
-            <FamilyCard
-              key={`${fam.familia}-${fam.origem}`}
-              family={fam}
-              forceExpanded={
-                selectedFam &&
-                fam.familia === selectedFam.familia &&
-                fam.origem === selectedFam.origem
-              }
-              selectedCorName={selectedColor?.cor}
-              onSelectColor={handleSelectColor}
-            />
+    return (
+      fam.familia === selectedFam.familia &&
+      fam.origem === selectedFam.origem
+    );
+  })
+  .map(fam => (
 
-          ))}
+    <FamilyCard
+  key={`${fam.familia}-${fam.origem}`}
+  family={fam}
+  forceExpanded={
+  selectedFam &&
+  fam.familia === selectedFam.familia &&
+  fam.origem === selectedFam.origem
+}
+  onOpenFamily={(family) => {
+
+  console.log("CHEGOU NO DASHBOARD", family);
+
+  setSelectedFamily(family);
+
+  if (!family) {
+    setSelectedColor(null);
+  }
+
+}}
+  selectedCorName={selectedColor?.cor}
+  onSelectColor={handleSelectColor}
+/>
+
+))}
 
         </div>
 
@@ -293,36 +319,43 @@ const selectedFam = selectedColor
           <span className="text-sm text-muted-foreground">{filtered.length} famílias</span>
         </div>
 
-        {selectedColor && selectedFam && selectedCor ? (
+        {selectedFam ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
 
     <div className="lg:col-span-1 flex">
         <div className="w-full">
             <FamilyCard
-                family={selectedFam}
-                forceExpanded
-                selectedCorName={selectedColor.cor}
-                onSelectColor={(fam, orig, corName) =>
-                    setSelectedColor({
-                        familia: fam,
-                        origem: orig,
-                        cor: corName,
-                    })
-                }
-            />
+    family={selectedFam}
+    forceExpanded
+    onOpenFamily={setSelectedFamily}
+    selectedCorName={selectedColor?.cor}
+    onSelectColor={handleSelectColor}
+/>
         </div>
     </div>
 
     <div className="lg:col-span-2 flex">
-        <div className="w-full flex flex-col justify-between">
+    <div className="w-full flex flex-col justify-between">
+
+        {selectedCor ? (
+
             <ColorAnalysisPanel
                 familia={selectedFam.familia}
                 cor={selectedCor}
-                produtos={selectedCor?.itens || []}
+                produtos={selectedCor.itens || []}
                 onBack={() => setSelectedColor(null)}
             />
-        </div>
+
+        ) : (
+
+            <div className="rounded-2xl border bg-white h-full min-h-[700px] flex items-center justify-center text-slate-400">
+                Selecione uma cor da tabela para visualizar a análise.
+            </div>
+
+        )}
+
     </div>
+</div>
 
 </div>
         ) : (
@@ -333,6 +366,8 @@ const selectedFam = selectedColor
         key={group.grupo}
         group={group}
         onSelectColor={handleSelectColor}
+        onOpenFamily={setSelectedFamily}
+        selectedFamily={selectedFamily}
     />
 
 ))}
@@ -351,19 +386,23 @@ const selectedFam = selectedColor
     {/* BASES */}
     {bases.map(group => (
       <GroupCard
-        key={`bases-${group.grupo}`}
-        group={group}
-        onSelectColor={handleSelectColor}
-      />
+    key={group.grupo}
+    group={group}
+    onSelectColor={handleSelectColor}
+    selectedFamily={selectedFamily}
+    setSelectedFamily={setSelectedFamily}
+/>
     ))}
 
     {/* TRANSFER SMART */}
     {transfer.map(group => (
   <GroupCard
-    key={`transfer-${group.grupo}`}
+    key={group.grupo}
     group={group}
     onSelectColor={handleSelectColor}
-  />
+    selectedFamily={selectedFamily}
+    setSelectedFamily={setSelectedFamily}
+/>
 ))}
 
   </div>

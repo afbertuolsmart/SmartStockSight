@@ -1154,6 +1154,7 @@ rawData.estoqueTransfer.forEach(r => {
     const descricao = (r.desc_completa || "").trim();
 
     const { fam, c } = getFamilia(familia, descricao);
+    
 
   fam.estoque += r.qtd_fisica || 0;
   fam.valorEstoque += r.vlr_tot_est || 0;
@@ -1203,9 +1204,12 @@ rawData.consumoTransfer.forEach(r => {
 }
 
 const familia = (r.familia || "SEM FAMÍLIA").trim();
-const cor = extractCor(r.desc_completa, familia);
+const descricao = (r.desc_completa || "").trim();
 
-const { fam, c } = getFamilia(familia, cor);
+const { fam, c } = getFamilia(familia, descricao);
+let item = c.itens.find(
+    i => normalizeDesc(i.desc) === normalizeDesc(r.desc_completa)
+);
 
     const qtd = Number(r.qtd_movimentada) || 0;
     
@@ -1228,8 +1232,6 @@ if (w.m1) fam.consumo_1m = (fam.consumo_1m || 0) + qtd;
 if (w.m3) fam.consumo_3m = (fam.consumo_3m || 0) + qtd;
 if (w.m6) fam.consumo_6m = (fam.consumo_6m || 0) + qtd;
 if (w.m12) fam.consumo_12m = (fam.consumo_12m || 0) + qtd;
-
-    let item = c.itens.find(i => i.produto === r.produto);
 
 if (!item) {
     item = {

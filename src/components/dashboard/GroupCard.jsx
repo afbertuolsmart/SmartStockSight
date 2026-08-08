@@ -5,8 +5,11 @@ import { FamilyCard } from "./FamilyCard";
 
 export function GroupCard({
     group,
-    onSelectColor
-}) {
+    onSelectColor,
+    selectedFamily,
+    onOpenFamily
+}) 
+{
     const [open, setOpen] = useState(true);
 
     return (
@@ -60,12 +63,32 @@ export function GroupCard({
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
 
-        {group.familias.map(fam => (
+        {group.familias
+    .filter(fam => {
+
+    if (!selectedFamily) return true;
+
+    console.log("FAM:", fam.familia, fam.origem);
+    console.log("SEL:", selectedFamily.familia, selectedFamily.origem);
+
+    return (
+        fam.familia === selectedFamily.familia &&
+        fam.origem === selectedFamily.origem
+    );
+
+})
+    .map(fam => (
           <FamilyCard
-            key={fam.familia}
-            family={fam}
-            onSelectColor={onSelectColor}
-          />
+    key={fam.familia}
+    family={fam}
+    onSelectColor={onSelectColor}
+    forceExpanded={
+        selectedFamily &&
+        selectedFamily.familia === fam.familia &&
+        selectedFamily.origem === fam.origem
+    }
+    onOpenFamily={onOpenFamily}
+/>
         ))}
 
       </div>
@@ -76,12 +99,29 @@ export function GroupCard({
 
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
 
-      {group.familias.map(fam => (
+      {group.familias
+  .filter(fam => {
+
+    if (!selectedFamily) return true;
+
+    return (
+      fam.familia === selectedFamily.familia &&
+      fam.origem === selectedFamily.origem
+    );
+
+  })
+  .map(fam => (
         <FamilyCard
-          key={fam.familia}
-          family={fam}
-          onSelectColor={onSelectColor}
-        />
+    key={fam.familia}
+    family={fam}
+    onSelectColor={onSelectColor}
+    forceExpanded={
+        selectedFamily &&
+        selectedFamily.familia === fam.familia &&
+        selectedFamily.origem === fam.origem
+    }
+    onOpenFamily={onOpenFamily}
+/>
       ))}
 
     </div>

@@ -3,12 +3,16 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { fmtQty } from '@/lib/dashboardData';
-import { ColorDetail } from './ColorDetail';
-import { TrendPanel } from './TrendPanel';
 import { PlanningCard } from "../PlanningCard";
 
 
-export function FamilyCard({ family, onSelectColor, forceExpanded, selectedCorName }) {
+export function FamilyCard({
+  family,
+  onSelectColor,
+  forceExpanded,
+  selectedCorName,
+  onOpenFamily
+}) {
 
   console.log(
   family.familia,
@@ -16,7 +20,7 @@ export function FamilyCard({ family, onSelectColor, forceExpanded, selectedCorNa
   family.consumo
 );
   const [expanded, setExpanded] = useState(false);
-  const isExpanded = forceExpanded || expanded;
+  const isExpanded = forceExpanded ? true : expanded;
 
   const origemColor = family.origem === 'Importado'
     ? 'bg-red-100 text-red-700 border-red-200'
@@ -24,17 +28,36 @@ export function FamilyCard({ family, onSelectColor, forceExpanded, selectedCorNa
     ? 'bg-amber-100 text-amber-700 border-amber-200'
     : 'bg-blue-100 text-blue-700 border-blue-200';
 
-  const handleHeaderClick = () => {
-    if (forceExpanded) return;
+const handleHeaderClick = () => {
+
+    if (!onOpenFamily) {
     setExpanded(!expanded);
-  };
+    return;
+  }
+  
+
+  if (forceExpanded) {
+    onOpenFamily(null);
+    return;
+  }
+
+  onOpenFamily({
+    familia: family.familia,
+    origem: family.origem
+  });
+
+};
 
   return (
     <Card className="overflow-hidden">
       <div
-        className={`p-4 transition-colors ${forceExpanded ? '' : 'cursor-pointer hover:bg-slate-50'}`}
-        onClick={handleHeaderClick}
-      >
+  className={`p-4 transition-colors ${forceExpanded ? '' : 'cursor-pointer hover:bg-slate-50'}`}
+  onClick={() => {
+    console.log("CLIQUE NA FAMÍLIA");
+
+    handleHeaderClick();
+  }}
+>
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2">
             {isExpanded
@@ -84,21 +107,99 @@ export function FamilyCard({ family, onSelectColor, forceExpanded, selectedCorNa
       </div>
 
       {isExpanded && (
-        <div className="border-t bg-slate-50/50 p-3 space-y-3">
-          <TrendPanel consumoByDay={family.consumoByDay} vendasByDay={family.vendasByDay} />
-          <p className="text-xs font-medium text-muted-foreground px-1">
-            Clique numa cor para analisar
-          </p>
+  <div className="border-t bg-slate-50 p-3">
+
+    <div className="max-h-[650px] overflow-y-auto overflow-x-auto rounded-lg border">
+
+      <table className="w-full text-sm">
+
+        <thead className="sticky top-0 z-10 bg-slate-100">
+
+          <tr className="border-b text-slate-600">
+
+            <th className="text-left p-2">Cor</th>
+            <th className="text-right p-2">Estoque</th>
+            <th className="text-right p-2">Compras</th>
+            <th className="text-right p-2">OP</th>
+            <th className="text-right p-2">Vendas</th>
+            <th className="text-right p-2">Cons.1m</th>
+            <th className="text-right p-2">Cons.3m</th>
+            <th className="text-right p-2">Cons.6m</th>
+            <th className="text-right p-2">Cons.12m</th>
+            <th className="text-right p-2">Cob.</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody>
+
           {family.cores.map(cor => (
-            <ColorDetail
+
+            <tr
               key={cor.cor}
-              cor={cor}
-              selected={selectedCorName === cor.cor}
-              onSelectColor={(corName) => onSelectColor(family.familia, family.origem, corName)}
-            />
+              className="border-b hover:bg-blue-50 cursor-pointer transition-colors"
+              onClick={() =>
+                onSelectColor(
+                  family.familia,
+                  family.origem,
+                  cor.cor
+                )
+              }
+            >
+
+              <td className="p-2 font-medium">
+                {cor.cor}
+              </td>
+
+              <td className="text-right p-2">
+                {fmtQty(cor.estoque)}
+              </td>
+
+              <td className="text-right p-2">
+                {fmtQty(cor.compras)}
+              </td>
+
+              <td className="text-right p-2">
+                {fmtQty(cor.op)}
+              </td>
+
+              <td className="text-right p-2">
+                {fmtQty(cor.vendas)}
+              </td>
+
+              <td className="text-right p-2">
+                {fmtQty(cor.consumo_1m)}
+              </td>
+
+              <td className="text-right p-2">
+                {fmtQty(cor.consumo_3m)}
+              </td>
+
+              <td className="text-right p-2">
+                {fmtQty(cor.consumo_6m)}
+              </td>
+
+              <td className="text-right p-2">
+                {fmtQty(cor.consumo_12m)}
+              </td>
+
+              <td className="text-right p-2">
+                {cor.planejamento?.coberturaMeses?.toFixed(1)}
+              </td>
+
+            </tr>
+
           ))}
-        </div>
-      )}
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+)}
     </Card>
   );
 }
