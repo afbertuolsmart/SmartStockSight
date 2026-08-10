@@ -16,6 +16,13 @@ console.time("loadAllData");
   }
 
   const data = await response.json();
+  console.log("CHAVES:", Object.keys(data));
+
+console.log("EADI:", data.EADI);
+console.log("PARAGUAI:", data.PARAGUAI);
+
+console.log("Qtd EADI:", data.EADI?.length);
+console.log("Qtd PARAGUAI:", data.PARAGUAI?.length);
   console.log(Object.keys(data));
   console.log(data.estoqueBases);
 console.log("Qtd Bases:", data.estoqueBases?.length);
@@ -24,9 +31,32 @@ console.log("Qtd Bases:", data.estoqueBases?.length);
 
   return {
     estoque: [
+      
     ...(data.estoque || []),
     ...(data.estoqueBR || [])
 ].map(r => ({
+  produto: r["Produto"],
+  desc_completa: r["Desc.completa"],
+  qtd_fisica: Number(r["Qtd.física"]) || 0,
+  vlr_tot_est: Number(r["Vlr.tot.est"]) || 0,
+  grupo: r["Grupo"],
+  subgrupo: r["Subgrupo"],
+  sig_emp: r["Sig.emp"],
+  colecao: r["Coleção"]
+})),
+
+eadi: (data.EADI || []).map(r => ({
+  produto: r["Produto"],
+  desc_completa: r["Desc.completa"],
+  qtd_fisica: Number(r["Qtd.física"]) || 0,
+  vlr_tot_est: Number(r["Vlr.tot.est"]) || 0,
+  grupo: r["Grupo"],
+  subgrupo: r["Subgrupo"],
+  sig_emp: r["Sig.emp"],
+  colecao: r["Coleção"]
+})),
+
+paraguai: (data.PARAGUAI || []).map(r => ({
   produto: r["Produto"],
   desc_completa: r["Desc.completa"],
   qtd_fisica: Number(r["Qtd.física"]) || 0,
@@ -47,6 +77,26 @@ estoqueBases: (data.estoqueBases || []).map(r => ({
   subgrupo: r["Subgrupo"],
   sig_emp: "BASES"
 })),
+
+paraguaiBases: (data.PARAGUAI || [])
+    .filter(r => r["Grupo"] === "BASES")
+    .map(r => ({
+        produto: r["Produto"],
+        desc_completa: r["Desc.completa"],
+        familia: r["Familia"],
+        qtd_fisica: Number(r["Qtd.física"]) || 0,
+        vlr_tot_est: Number(r["Vlr.tot.est"]) || 0
+    })),
+
+    eadiBases: (data.EADI || [])
+    .filter(r => r["Grupo"] === "BASES")
+    .map(r => ({
+        produto: r["Produto"],
+        desc_completa: r["Desc.completa"],
+        familia: r["Familia"],
+        qtd_fisica: Number(r["Qtd.física"]) || 0,
+        vlr_tot_est: Number(r["Vlr.tot.est"]) || 0
+    })),
 
     compras: (data.compras || []).map(r => ({
       produto: r["Produto"],
@@ -454,6 +504,9 @@ function getFam(grupo, familia, origem) {
             origens: new Set(),
 
             estoque: 0,
+            estoqueEadi: 0,
+            estoqueParaguai: 0,
+
             compras: 0,
             op: 0,
             vendas: 0,
@@ -501,7 +554,7 @@ _qtdVenda12m: 0,
   function getCor(fam, cor) {
     if (!fam.cores[cor]) {
       fam.cores[cor] = {
-        cor, estoque: 0, compras: 0, op: 0, vendas: 0, consumo: 0, valorEstoque: 0,
+        cor, estoque: 0, estoqueEadi: 0, estoqueParaguai: 0, compras: 0, op: 0, vendas: 0, consumo: 0, valorEstoque: 0,
         estoqueRS: 0, estoqueSC: 0, itens: {},
         consumoByMonth: {}, vendasByMonth: {},
         consumoByDay: {}, vendasByDay: {},
@@ -519,6 +572,9 @@ _qtdVenda12m: 0,
     desc,
     origem: "",
     estoque: 0,
+    estoqueEadi: 0,
+    estoqueParaguai: 0,
+
     compras: 0,
     op: 0,
     vendas: 0,
@@ -572,6 +628,54 @@ _qtdVenda12m: 0,
     if (r.sig_emp === 'SMT') item.estoqueRS += qty;
     if (r.sig_emp === 'SM3') item.estoqueSC += qty;
   });
+
+  console.log("RAW EADI", rawData.eadi.length);
+console.log(rawData.eadi.slice(0,5));
+
+  rawData.eadi.forEach(r => {
+
+    const { familia, cor } = parseFamiliaCor(r.desc_completa, familiaData);
+    const origem = getOrigem(r.subgrupo);
+
+    if (origemFilter && origem !== origemFilter) return;
+    if (sigFilter && r.sig_emp !== sigFilter) return;
+
+    const fam = getFam(r.grupo, familia, origem);
+    const c = getCor(fam, cor);
+
+    const qty = r.qtd_fisica || 0;
+
+    fam.estoqueEadi += qty;
+    c.estoqueEadi += qty;
+
+    const item = getItem(c, r.produto, r.desc_completa);
+    item.estoqueEadi += qty;
+
+});
+
+console.log("RAW PARAGUAI", rawData.paraguai.length);
+console.log(rawData.paraguai.slice(0,5));
+
+rawData.paraguai.forEach(r => {
+
+    const { familia, cor } = parseFamiliaCor(r.desc_completa, familiaData);
+    const origem = getOrigem(r.subgrupo);
+
+    if (origemFilter && origem !== origemFilter) return;
+    if (sigFilter && r.sig_emp !== sigFilter) return;
+
+    const fam = getFam(r.grupo, familia, origem);
+    const c = getCor(fam, cor);
+
+    const qty = r.qtd_fisica || 0;
+
+    fam.estoqueParaguai += qty;
+    c.estoqueParaguai += qty;
+
+    const item = getItem(c, r.produto, r.desc_completa);
+    item.estoqueParaguai += qty;
+
+});
 
   rawData.compras.forEach(r => {
     const { familia, cor } = parseFamiliaCor(r.desc_completa, familiaData);
@@ -694,12 +798,31 @@ rawData.vendas.forEach(r => {
 });
   const listaFamilias = Object.values(families).map(fam => {
     fam.origem = fam.origens.size === 1 ? [...fam.origens][0] : 'Misto';
-    fam.estoqueGeral = fam.estoque + fam.compras + fam.op;
+    fam.estoqueTotal =
+    fam.estoque +
+    fam.estoqueEadi +
+    fam.estoqueParaguai;
+
+    fam.estoqueGeral =
+    fam.estoqueTotal +
+    fam.compras +
+    fam.op; 
     fam.cores = Object.values(fam.cores).map(cor => {
-      cor.estoqueGeral = cor.estoque + cor.compras + cor.op;
+      cor.estoqueTotal =
+  cor.estoque +
+  cor.estoqueEadi +
+  cor.estoqueParaguai;
+
+cor.estoqueGeral =
+  cor.estoqueTotal +
+  cor.compras +
+  cor.op;
       cor.planejamento = calculatePlanning({
   origem: fam.origem,
-  estoque: cor.estoque,
+  estoque:
+    cor.estoque +
+    cor.estoqueEadi +
+    cor.estoqueParaguai,
   compras: cor.compras,
   op: cor.op,
   consumo_3m: cor.consumo_3m,
@@ -707,7 +830,7 @@ rawData.vendas.forEach(r => {
 });
 fam.planejamento = calculatePlanning({
   origem: "Importado",
-  estoque: fam.estoque,
+  estoque: fam.estoqueTotal,
   compras: fam.compras,
   op: 0,
   consumo_3m: fam.consumo_3m,
@@ -737,6 +860,10 @@ fam.planejamento = calculatePlanning({
 
   planejamento: calculatePlanning({
     ...i,
+    estoque:
+        i.estoque +
+        i.estoqueEadi +
+        i.estoqueParaguai,
     vendas_3m: i.vendas_3m,
     consumo_3m: i.consumo_3m
 })
@@ -784,6 +911,22 @@ export function getSummary(rawData, sigFilter, origemFilter) {
     estoque += r.qtd_fisica || 0;
     valorEstoque += r.vlr_tot_est || 0;
   });
+
+  rawData.eadi.forEach(r => {
+  if (origemFilter && getOrigem(r.subgrupo) !== origemFilter) return;
+  if (sigFilter && r.sig_emp !== sigFilter) return;
+
+  estoque += r.qtd_fisica || 0;
+  valorEstoque += r.vlr_tot_est || 0;
+});
+
+rawData.paraguai.forEach(r => {
+  if (origemFilter && getOrigem(r.subgrupo) !== origemFilter) return;
+  if (sigFilter && r.sig_emp !== sigFilter) return;
+
+  estoque += r.qtd_fisica || 0;
+  valorEstoque += r.vlr_tot_est || 0;
+});
 
   rawData.compras.forEach(r => {
     if (origemFilter && getOrigem(r.subgrupo) !== origemFilter) return;
@@ -868,6 +1011,8 @@ consumo_12m: 0,
   cor,
 
   estoque: 0,
+  estoqueEadi: 0,
+  estoqueParaguai: 0,
   compras: 0,
   op: 0,
   vendas: 0,
@@ -905,6 +1050,7 @@ consumo_12m: 0,
 
   rawData.estoqueBases.forEach(r => {
 
+
   console.log(rawData.consumoBases.slice(0,5));
   const familia = (r.familia || "SEM FAMÍLIA").trim();
   const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
@@ -917,19 +1063,105 @@ consumo_12m: 0,
   c.estoque += r.qtd_fisica || 0;
   c.valorEstoque += r.vlr_tot_est || 0;
 
-  c.itens.push({
-    produto: r.produto,
-    desc: r.desc_completa,
-    estoque: r.qtd_fisica || 0,
-    compras: 0,
-    op: 0,
-    vendas: 0,
-    consumo: 0,
-    valorEstoque: r.vlr_tot_est || 0,
-    origem: "BASES"
-  });
+let item = c.itens.find(i => i.produto === r.produto);
 
+if (!item) {
+    item = {
+        produto: r.produto,
+        desc: r.desc_completa,
+
+        estoque: 0,
+        estoqueEadi: 0,
+        estoqueParaguai: 0,
+
+        compras: 0,
+        op: 0,
+        vendas: 0,
+        consumo: 0,
+
+        valorEstoque: 0,
+
+        origem: "BASES"
+    };
+
+    c.itens.push(item);
+}
+
+item.estoque += r.qtd_fisica || 0;
+item.valorEstoque += r.vlr_tot_est || 0;
 }); 
+
+rawData.eadiBases.forEach(r => {
+
+    const familia = (r.familia || "SEM FAMÍLIA").trim();
+    const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
+
+    const { fam, c } = getFamilia(familia, cor);
+
+    const qtd = r.qtd_fisica || 0;
+
+    fam.estoqueEadi += qtd;
+    c.estoqueEadi += qtd;
+
+    let item = c.itens.find(i => i.produto === r.produto);
+
+    if (!item) {
+        item = {
+            produto: r.produto,
+            desc: r.desc_completa,
+            estoque: 0,
+            estoqueEadi: 0,
+            estoqueParaguai: 0,
+            compras: 0,
+            op: 0,
+            vendas: 0,
+            consumo: 0,
+            valorEstoque: 0,
+            origem: "BASES"
+        };
+
+        c.itens.push(item);
+    }
+
+    item.estoqueEadi += qtd;
+
+});
+
+rawData.paraguaiBases.forEach(r => {
+
+    const familia = (r.familia || "SEM FAMÍLIA").trim();
+    const cor = (r.desc_completa || "SEM DESCRIÇÃO").trim();
+
+    const { fam, c } = getFamilia(familia, cor);
+
+    const qtd = r.qtd_fisica || 0;
+
+    fam.estoqueParaguai += qtd;
+    c.estoqueParaguai += qtd;
+
+    let item = c.itens.find(i => i.produto === r.produto);
+
+    if (!item) {
+        item = {
+            produto: r.produto,
+            desc: r.desc_completa,
+            estoque: 0,
+            estoqueEadi: 0,
+            estoqueParaguai: 0,
+            compras: 0,
+            op: 0,
+            vendas: 0,
+            consumo: 0,
+            valorEstoque: 0,
+            origem: "BASES"
+        };
+
+        c.itens.push(item);
+    }
+
+    item.estoqueParaguai += qtd;
+
+});
 
 rawData.comprasBases.forEach(r => {
 
@@ -982,18 +1214,24 @@ if (w.m3) fam.consumo_3m = (fam.consumo_3m || 0) + qtd;
 if (w.m6) fam.consumo_6m = (fam.consumo_6m || 0) + qtd;
 if (w.m12) fam.consumo_12m = (fam.consumo_12m || 0) + qtd;
 
-    let item = c.itens.find(i => i.produto === r.produto);
+let item = c.itens.find(i => i.produto === r.produto);
 
 if (!item) {
     item = {
         produto: r.produto,
         desc: r.desc_completa,
+
         estoque: 0,
+        estoqueEadi: 0,
+        estoqueParaguai: 0,
+
         compras: 0,
         op: 0,
         vendas: 0,
         consumo: 0,
+
         valorEstoque: 0,
+
         origem: "BASES"
     };
 
@@ -1001,6 +1239,11 @@ if (!item) {
 }
 
 item.consumo += qtd;
+
+if (w.m1) item.consumo_1m = (item.consumo_1m || 0) + qtd;
+if (w.m3) item.consumo_3m = (item.consumo_3m || 0) + qtd;
+if (w.m6) item.consumo_6m = (item.consumo_6m || 0) + qtd;
+if (w.m12) item.consumo_12m = (item.consumo_12m || 0) + qtd;
 
 });
 
@@ -1016,13 +1259,15 @@ console.table(
   Object.values(familias).forEach(fam => {
 
     fam.estoqueGeral =
+    fam.estoqueEadi +
+    fam.estoqueParaguai;
     fam.estoque +
     fam.compras +
     fam.op;
 
     fam.planejamento = calculatePlanning({
   origem: "Importado",
-  estoque: fam.estoque,
+  estoque: fam.estoqueTotal,
   compras: fam.compras,
   op: 0,
   consumo_3m: fam.consumo_3m,
@@ -1033,6 +1278,8 @@ console.table(
 
       cor.estoqueGeral =
     cor.estoque +
+    cor.estoqueEadi +
+    cor.estoqueParaguai +
     cor.compras +
     cor.op;
 
@@ -1044,7 +1291,16 @@ console.table(
   consumo_3m: cor.consumo_3m,
   vendas_3m: 0
 });
-
+cor.itens = cor.itens.filter(
+    i =>
+        i.estoque ||
+        i.estoqueEadi ||
+        i.estoqueParaguai ||
+        i.compras ||
+        i.consumo ||
+        i.vendas ||
+        i.op
+);
       return cor;
 
     });
@@ -1110,6 +1366,8 @@ consumo_12m: 0,
   cor,
 
   estoque: 0,
+  estoqueEadi: 0,
+  estoqueParaguai: 0,
   compras: 0,
   op: 0,
   vendas: 0,
@@ -1188,8 +1446,8 @@ const { fam, c } = getFamilia(familia, descricao);
     fam.compras += qtd;
     c.compras += qtd;
 
-    const item = c.itens.find(
-    i => normalizeDesc(i.desc) === normalizeDesc(r.desc_completa)
+const item = c.itens.find(
+    i => i.produto === r.produto
 );
 
     if (item) {
@@ -1271,7 +1529,7 @@ console.table(
 
     fam.planejamento = calculatePlanning({
   origem: "Importado",
-  estoque: fam.estoque,
+  estoque: fam.estoqueTotal,
   compras: fam.compras,
   op: 0,
   consumo_3m: fam.consumo_3m,
@@ -1287,7 +1545,7 @@ console.table(
 
       cor.planejamento = calculatePlanning({
   origem: "Importado",
-  estoque: cor.estoque,
+  estoque: cor.estoqueTotal,
   compras: cor.compras,
   op: 0,
   consumo_3m: cor.consumo_3m,

@@ -35,7 +35,10 @@ const FILES = [
 
     "ESTOQUETRANSFER.xlsx",
     "COMPRASTRANSFER.xlsx",
-    "CONSUMOTRANSFER.xlsx"
+    "CONSUMOTRANSFER.xlsx",
+
+    "EADI.xlsx",
+    "PARAGUAI.xlsx"
 ];
 let ultimaAtualizacao = null;
 let proximaAtualizacao = null;
@@ -218,6 +221,14 @@ case "COMPRASTRANSFER.xlsx":
 case "CONSUMOTRANSFER.xlsx":
     resultado.consumoTransfer = json;
     break;
+
+    case "EADI.xlsx":
+    resultado.EADI = json;
+    break;
+
+case "PARAGUAI.xlsx":
+    resultado.PARAGUAI = json;
+    break;
 }
 
 
@@ -287,6 +298,9 @@ app.get("/", (req, res) => {
 estoqueTransfer: getCache().estoqueTransfer?.length || 0,
 comprasTransfer: getCache().comprasTransfer?.length || 0,
 consumoTransfer: getCache().consumoTransfer?.length || 0,
+
+EADI: getCache().EADI?.length || 0,
+PARAGUAI: getCache().PARAGUAI?.length || 0,
 }
     });
 
@@ -325,7 +339,10 @@ app.get("/api/status", (req, res) => {
 
             estoqueTransfer: cache.estoqueTransfer?.length || 0,
             comprasTransfer: cache.comprasTransfer?.length || 0,
-            consumoTransfer: cache.consumoTransfer?.length || 0
+            consumoTransfer: cache.consumoTransfer?.length || 0,
+
+            EADI: cache.EADI?.length || 0,
+            PARAGUAI: cache.PARAGUAI?.length || 0,
         }
     });
 

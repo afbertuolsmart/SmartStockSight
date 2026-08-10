@@ -385,24 +385,24 @@ const selectedFam = selectedFamily
 
     {/* BASES */}
     {bases.map(group => (
-      <GroupCard
-    key={group.grupo}
+  <GroupCard
+    key={`bases-${group.grupo}`}
     group={group}
     onSelectColor={handleSelectColor}
     selectedFamily={selectedFamily}
-    setSelectedFamily={setSelectedFamily}
-/>
-    ))}
+    onOpenFamily={setSelectedFamily}
+  />
+))}
 
     {/* TRANSFER SMART */}
     {transfer.map(group => (
   <GroupCard
-    key={group.grupo}
+    key={`transfer-${group.grupo}`}
     group={group}
     onSelectColor={handleSelectColor}
     selectedFamily={selectedFamily}
-    setSelectedFamily={setSelectedFamily}
-/>
+    onOpenFamily={setSelectedFamily}
+  />
 ))}
 
   </div>

@@ -76,9 +76,9 @@ const handleHeaderClick = () => {
           </div>
           <div className="flex gap-3 mt-1 text-xs text-blue-600">
             <span>Estoque: {fmtQty(family.estoque)}</span>
-            <span>Compras: {fmtQty(family.compras)}</span>
-            <span>OP: {fmtQty(family.op)}</span>
-          </div>
+    <span>Compras: {fmtQty(family.compras)}</span>
+    <span>OP: {fmtQty(family.op)}</span>
+</div>
         </div>
 
         <div className="grid grid-cols-2 gap-2">

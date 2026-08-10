@@ -10,7 +10,7 @@ export function GroupCard({
     onOpenFamily
 }) 
 {
-    const [open, setOpen] = useState(true);
+    const [open, setOpen] = useState(false);
 
     return (
         <Card className="mb-8">
